@@ -1,0 +1,137 @@
+import { CompletedMilestones } from "@/components/completed-milestones";
+import { Icon } from "@/components/icons";
+import { formatDate } from "@/lib/format";
+import { getMilestones } from "@/lib/store";
+import type { Milestone } from "@/lib/types";
+
+const STATUS_LABEL: Record<Milestone["status"], string> = {
+  UPCOMING: "Upcoming",
+  IN_PROGRESS: "In Progress",
+  COMPLETED: "Completed",
+  BLOCKED: "Blocked",
+};
+
+const STATUS_BADGE: Record<Milestone["status"], string> = {
+  COMPLETED: "bg-gold/15 text-gold-bright border-gold/25",
+  IN_PROGRESS: "bg-good/[0.13] text-good border-good/30",
+  UPCOMING: "bg-surface3 text-ink-3 border-line",
+  BLOCKED: "bg-red-500/10 text-red-600 border-red-500/30",
+};
+
+export default function TimelinePage() {
+  const milestones = getMilestones();
+  const completed = milestones.filter((m) => m.status === "COMPLETED");
+  const rest = milestones.filter((m) => m.status !== "COMPLETED");
+
+  return (
+    <div className="py-6">
+      <div className="stagger">
+        <h1 className="font-display text-[30px] font-semibold leading-tight text-ink sm:text-[34px]">
+          Milestones
+        </h1>
+        <p className="mt-1.5 max-w-xl text-[15px] text-ink-2">
+          Every step of your ADU, in the open — from the day you signed to the day
+          we hand you the keys.
+        </p>
+      </div>
+
+      <div className="mt-7 pl-2">
+        <CompletedMilestones count={completed.length}>
+          {completed.map((milestone) => (
+            <MilestoneRow key={milestone.id} milestone={milestone} />
+          ))}
+        </CompletedMilestones>
+        {rest.map((milestone, i) => (
+          <MilestoneRow
+            key={milestone.id}
+            milestone={milestone}
+            isLast={i === rest.length - 1}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MilestoneRow({
+  milestone,
+  isLast = false,
+}: {
+  milestone: Milestone;
+  isLast?: boolean;
+}) {
+  const done = milestone.status === "COMPLETED";
+  const running = milestone.status === "IN_PROGRESS";
+
+  const timing = done
+    ? `Completed · ${formatDate(milestone.date!)}`
+    : running
+      ? `Started ${formatDate(milestone.date!)}`
+      : `Est. starts ${formatDate(milestone.estDate!)}`;
+
+  return (
+    <div className="relative pb-7 pl-[52px]">
+      {!isLast && (
+        <span
+          className={`absolute left-[15px] top-[34px] bottom-0 w-0.5 ${
+            done ? "bg-gradient-to-b from-gold to-gold-deep" : "bg-surface3"
+          }`}
+        />
+      )}
+
+      {done ? (
+        <span className="absolute left-0 top-1 z-[2] grid h-8 w-8 place-items-center rounded-full border-2 border-gold bg-gold text-onGold">
+          <Icon.check className="h-[15px] w-[15px]" />
+        </span>
+      ) : running ? (
+        <span className="absolute left-0 top-1 z-[2] grid h-8 w-8 place-items-center rounded-full border-2 border-gold bg-surface shadow-[0_0_0_5px_rgba(76,106,42,0.14)]">
+          <span className="relative h-[10px] w-[10px] rounded-full bg-gold">
+            <span className="absolute -inset-[3px] animate-pulsering rounded-full bg-gold" />
+          </span>
+        </span>
+      ) : (
+        <span className="absolute left-0 top-1 z-[2] grid h-8 w-8 place-items-center rounded-full border-2 border-surface3 bg-surface2 text-ink-3">
+          <Icon.lock className="h-[14px] w-[14px]" />
+        </span>
+      )}
+
+      <div
+        className={`rounded-[16px] border p-5 transition ${
+          running
+            ? "border-gold/25 bg-gradient-to-br from-gold/[0.05] to-surface"
+            : "border-line bg-surface"
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 className="font-display text-[17.5px] font-medium text-ink">
+              {milestone.order}. {milestone.name}
+            </h4>
+            <div className="mt-0.5 text-xs text-ink-3">
+              <span className="text-gold-deep">{timing}</span>
+              {milestone.drawPercent ? ` · draw ${milestone.drawPercent}%` : ""}
+            </div>
+          </div>
+          <span className={`badge ${STATUS_BADGE[milestone.status]}`}>
+            {STATUS_LABEL[milestone.status]}
+          </span>
+        </div>
+
+        <p
+          className={`mt-2.5 max-w-2xl text-[13.5px] ${
+            done || running ? "text-ink-2" : "text-ink-3"
+          }`}
+        >
+          {milestone.description}
+        </p>
+
+        {milestone.note && (
+          <div className="mt-3 flex items-start gap-2 rounded-lg border border-line border-l-2 border-l-gold bg-surface2 px-3 py-2 text-[12.5px] text-ink-2">
+            <Icon.clock className="mt-0.5 h-[15px] w-[15px] flex-none text-gold" />
+            {milestone.note}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

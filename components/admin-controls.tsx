@@ -1,0 +1,211 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type FormEvent } from "react";
+import { Icon } from "@/components/icons";
+import { addDocument, setMilestoneStatus, setPaymentStatus } from "@/app/actions";
+import type { DocStatus, MilestoneStatus, PaymentStatus } from "@/lib/types";
+
+const MILESTONE_OPTIONS: MilestoneStatus[] = [
+  "UPCOMING",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "BLOCKED",
+];
+
+const PAYMENT_OPTIONS: PaymentStatus[] = ["UPCOMING", "PENDING_APPROVAL", "PAID"];
+
+const LABELS: Record<string, string> = {
+  UPCOMING: "Upcoming",
+  IN_PROGRESS: "In Progress",
+  COMPLETED: "Completed",
+  BLOCKED: "Blocked",
+  PENDING_APPROVAL: "Pending Approval",
+  PAID: "Paid",
+};
+
+function StatusSelect({
+  value,
+  options,
+  onChange,
+  busy,
+}: {
+  value: string;
+  options: readonly string[];
+  onChange: (next: string) => void;
+  busy: boolean;
+}) {
+  return (
+    <div className="relative">
+      <select
+        value={value}
+        disabled={busy}
+        onChange={(e) => onChange(e.target.value)}
+        className="cursor-pointer appearance-none rounded-lg border border-line bg-surface2 py-2 pl-3 pr-8 text-[13px] font-medium text-ink outline-none transition hover:border-gold/30 focus:border-gold/40 disabled:opacity-50"
+      >
+        {options.map((option) => (
+          <option key={option} value={option} className="bg-surface">
+            {LABELS[option]}
+          </option>
+        ))}
+      </select>
+      <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-3">
+        ▾
+      </span>
+    </div>
+  );
+}
+
+export function MilestoneControl({
+  id,
+  status,
+}: {
+  id: string;
+  status: MilestoneStatus;
+}) {
+  const [busy, startTransition] = useTransition();
+  const router = useRouter();
+
+  return (
+    <StatusSelect
+      value={status}
+      options={MILESTONE_OPTIONS}
+      busy={busy}
+      onChange={(next) =>
+        startTransition(async () => {
+          try {
+            await setMilestoneStatus({
+              milestoneId: id,
+              status: next as MilestoneStatus,
+            });
+          } finally {
+            router.refresh();
+          }
+        })
+      }
+    />
+  );
+}
+
+export function PaymentControl({
+  id,
+  status,
+}: {
+  id: string;
+  status: PaymentStatus;
+}) {
+  const [busy, startTransition] = useTransition();
+  const router = useRouter();
+
+  return (
+    <StatusSelect
+      value={status}
+      options={PAYMENT_OPTIONS}
+      busy={busy}
+      onChange={(next) =>
+        startTransition(async () => {
+          try {
+            await setPaymentStatus({
+              paymentId: id,
+              status: next as PaymentStatus,
+            });
+          } finally {
+            router.refresh();
+          }
+        })
+      }
+    />
+  );
+}
+
+/** Collapsed "Add document" button that expands into an inline row form. */
+export function AddDocForm() {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [milestone, setMilestone] = useState("");
+  const [status, setStatus] = useState<DocStatus>("AVAILABLE");
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!name.trim()) return;
+    setError("");
+
+    startTransition(async () => {
+      try {
+        await addDocument({
+          name: name.trim(),
+          milestone: milestone.trim() || undefined,
+          status,
+        });
+        setName("");
+        setMilestone("");
+        setStatus("AVAILABLE");
+        setOpen(false);
+        router.refresh();
+      } catch {
+        setError("Couldn't add the document. Try again.");
+      }
+    });
+  }
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="flex items-center gap-2 rounded-lg border border-line bg-surface2 px-3.5 py-2 text-[13px] font-medium text-ink-2 transition hover:border-gold/30 hover:text-gold-bright"
+      >
+        <Icon.plus className="h-4 w-4" /> Add document
+      </button>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface2 p-2.5"
+    >
+      <input
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="Document name"
+        className="min-w-[180px] flex-1 rounded-md border border-line bg-surface px-3 py-1.5 text-[13px] outline-none focus:border-gold/40"
+      />
+      <input
+        value={milestone}
+        onChange={(e) => setMilestone(e.target.value)}
+        placeholder="Phase (e.g. 8th)"
+        className="w-28 rounded-md border border-line bg-surface px-3 py-1.5 text-[13px] outline-none focus:border-gold/40"
+      />
+      <select
+        value={status}
+        onChange={(e) => setStatus(e.target.value as DocStatus)}
+        className="rounded-md border border-line bg-surface px-2 py-1.5 text-[13px] outline-none"
+      >
+        <option value="AVAILABLE">Available</option>
+        <option value="PENDING">Pending</option>
+        <option value="SIGNED">Signed</option>
+      </select>
+      <button
+        type="submit"
+        disabled={pending}
+        className="rounded-md bg-gradient-to-br from-gold-bright to-gold-deep px-3.5 py-1.5 text-[13px] font-bold text-onGold disabled:opacity-60"
+      >
+        {pending ? "Adding…" : "Add"}
+      </button>
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        className="rounded-md border border-line px-3 py-1.5 text-[13px] text-ink-2"
+      >
+        Cancel
+      </button>
+      {error && (
+        <span className="w-full text-[12.5px] text-red-600">{error}</span>
+      )}
+    </form>
+  );
+}

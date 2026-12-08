@@ -1,0 +1,95 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getSessionUser } from "@/lib/auth";
+import * as store from "@/lib/store";
+import type { DocStatus, MilestoneStatus, PaymentStatus } from "@/lib/types";
+
+/**
+ * Demo mutations. Each one writes to the in-memory store in `lib/store.ts` and
+ * revalidates the pages that show the result.
+ */
+
+function requireUser() {
+  const user = getSessionUser();
+  if (!user) throw new Error("Not signed in");
+  return user;
+}
+
+function requireStaff() {
+  const user = requireUser();
+  if (!store.isStaff(user.role)) throw new Error("Staff only");
+  return user;
+}
+
+export async function sendMessage(input: { body: string }) {
+  const user = requireUser();
+  store.addMessage(input.body, user);
+  revalidatePath("/messages");
+  revalidatePath("/admin", "layout");
+}
+
+/** Called when the chat mounts. No unread state in the demo, so it is a no-op. */
+export async function markMessagesRead() {
+  return;
+}
+
+export async function updateProfile(input: { name: string; phone: string }) {
+  const user = requireUser();
+  store.updateProfile(user.id, input.name, input.phone);
+  revalidatePath("/account");
+  revalidatePath("/", "layout");
+}
+
+export async function updateOwnerInfo(input: {
+  ownerName: string;
+  mailingAddress: string;
+}) {
+  requireUser();
+  store.updateOwnerInfo(input.ownerName, input.mailingAddress);
+  revalidatePath("/account");
+}
+
+export async function removeFloorplan(id: string) {
+  requireUser();
+  store.removeFloorplan(id);
+  revalidatePath("/floorplans");
+}
+
+export async function sendInvite(input: { friendName: string; email: string }) {
+  requireUser();
+  if (!input.email.includes("@")) throw new Error("Invalid email");
+  store.addReferral(input.friendName, input.email);
+  revalidatePath("/referral");
+}
+
+export async function setMilestoneStatus(input: {
+  milestoneId: string;
+  status: MilestoneStatus;
+}) {
+  requireStaff();
+  store.updateMilestoneStatus(input.milestoneId, input.status);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
+export async function setPaymentStatus(input: {
+  paymentId: string;
+  status: PaymentStatus;
+}) {
+  requireStaff();
+  store.updatePaymentStatus(input.paymentId, input.status);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
+export async function addDocument(input: {
+  name: string;
+  milestone?: string;
+  status: DocStatus;
+}) {
+  requireStaff();
+  store.addDoc(input);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/documents");
+}

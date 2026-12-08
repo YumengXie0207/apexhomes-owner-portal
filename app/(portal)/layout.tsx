@@ -25,7 +25,7 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
       badge: pending || undefined,
       group: "Resources",
     },
-    { href: "/messages", label: "Messages", icon: "chat", group: "Resources" },
+    { href: "/tickets", label: "Tickets", icon: "ticket", group: "Resources" },
     {
       href: "/floorplans",
       label: "Saved Floorplans",

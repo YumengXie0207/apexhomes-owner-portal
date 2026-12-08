@@ -5,10 +5,9 @@ import {
   MilestoneControl,
   PaymentControl,
 } from "@/components/admin-controls";
-import { Chat } from "@/components/chat";
+import { TicketQueue } from "@/components/ticket-queue";
 import { Icon } from "@/components/icons";
 import { getSessionUser } from "@/lib/auth";
-import { buildThread } from "@/lib/chat";
 import { formatDate, money } from "@/lib/format";
 import {
   getBilling,
@@ -183,14 +182,7 @@ export default function AdminProjectPage({
         </div>
 
         <div>
-          <Chat
-            messages={buildThread(user.role)}
-            header={{
-              name: customer.name,
-              email: customer.email,
-              sub: "Customer",
-            }}
-          />
+          <TicketQueue customerName={customer.name} />
         </div>
       </div>
     </div>

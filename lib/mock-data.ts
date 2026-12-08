@@ -7,6 +7,8 @@ import type {
   Project,
   Referral,
   Schedule,
+  Ticket,
+  TicketComment,
   Update,
   User,
 } from "./types";
@@ -650,3 +652,129 @@ export const ownerInfo = {
   ownerName: "Jordan Tran",
   mailingAddress: "",
 };
+
+/**
+ * Tickets raised by the owner.
+ *
+ * Seeded across the four statuses so the list, the filters and the assignee
+ * column all have something to show. Stages are historical: #101 was raised
+ * while permits were still out, which is why it reads Pre-Construction even
+ * though the build is now framing.
+ */
+export const tickets: Ticket[] = [
+  {
+    id: "tkt-104",
+    number: 104,
+    subject: "Is the framing inspection still on for Aug 15?",
+    details:
+      "Saw the note on the timeline that inspection is booked. Wanted to confirm it is still Friday so I can let the neighbour know about the trucks.",
+    category: "SCHEDULE",
+    stage: "CONSTRUCTION",
+    milestoneName: "Framing",
+    priority: "NORMAL",
+    status: "SUBMITTED",
+    entryOk: true,
+    photos: [],
+    raisedAt: "2025-08-11T09:24:00",
+  },
+  {
+    id: "tkt-103",
+    number: 103,
+    subject: "Gap along the north wall sheathing",
+    details:
+      "There is a visible gap where two sheets meet on the north elevation, roughly head height. Probably nothing, but it is the wall that faces the prevailing weather so I would rather ask.",
+    category: "WORKMANSHIP",
+    stage: "CONSTRUCTION",
+    milestoneName: "Framing",
+    priority: "URGENT",
+    status: "IN_PROGRESS",
+    entryOk: true,
+    photos: [
+      { id: "ph-1", name: "north-wall-gap.jpg" },
+      { id: "ph-2", name: "north-wall-wide.jpg" },
+    ],
+    raisedAt: "2025-08-08T16:40:00",
+    assigneeId: "user-marcus",
+    firstRespondedAt: "2025-08-08T17:55:00",
+  },
+  {
+    id: "tkt-102",
+    number: 102,
+    subject: "Can we add a second exterior hose bib?",
+    details:
+      "On the south side near the patio door. Happy for this to be a change order if it needs one.",
+    category: "SCOPE_CHANGE",
+    stage: "CONSTRUCTION",
+    milestoneName: "Foundation",
+    priority: "NORMAL",
+    status: "RESOLVED",
+    entryOk: true,
+    photos: [],
+    raisedAt: "2025-07-22T11:05:00",
+    assigneeId: "user-marcus",
+    firstRespondedAt: "2025-07-22T14:12:00",
+    resolvedAt: "2025-07-25T10:30:00",
+  },
+  {
+    id: "tkt-101",
+    number: 101,
+    subject: "Copy of the approved Title-24 report",
+    details:
+      "My lender is asking for it. I could not find it under Documents.",
+    category: "DOCUMENT",
+    stage: "PRE_CONSTRUCTION",
+    milestoneName: "Permit Approval",
+    priority: "NORMAL",
+    status: "CLOSED",
+    entryOk: false,
+    photos: [],
+    raisedAt: "2025-06-18T08:15:00",
+    assigneeId: "user-marcus",
+    firstRespondedAt: "2025-06-18T09:02:00",
+    resolvedAt: "2025-06-18T15:40:00",
+  },
+];
+
+/** Replies on a ticket. Scoped to a ticket on purpose — there is no open chat. */
+export const ticketComments: TicketComment[] = [
+  {
+    id: "tc-1",
+    ticketId: "tkt-103",
+    body: "Thanks for flagging it with the photos — that is exactly the kind of thing worth asking about. I have asked the framing lead to look at it before the inspection.",
+    fromStaff: true,
+    authorName: "Marcus Rivera",
+    at: "2025-08-08T17:55:00",
+  },
+  {
+    id: "tc-2",
+    ticketId: "tkt-103",
+    body: "Appreciated. No rush if it is cosmetic.",
+    fromStaff: false,
+    authorName: "Jordan Tran",
+    at: "2025-08-08T18:30:00",
+  },
+  {
+    id: "tc-3",
+    ticketId: "tkt-103",
+    body: "Checked this morning. The sheet was cut shy and will be replaced, not patched. It is on the list before Friday.",
+    fromStaff: true,
+    authorName: "Marcus Rivera",
+    at: "2025-08-09T08:10:00",
+  },
+  {
+    id: "tc-4",
+    ticketId: "tkt-102",
+    body: "Doable. It lands inside the existing plumbing run so there is no change order — we will pick it up with rough MEP.",
+    fromStaff: true,
+    authorName: "Marcus Rivera",
+    at: "2025-07-22T14:12:00",
+  },
+  {
+    id: "tc-5",
+    ticketId: "tkt-101",
+    body: "Attached to Documents under Permits just now. It is the Rev. 2 stamped copy your lender will want.",
+    fromStaff: true,
+    authorName: "Marcus Rivera",
+    at: "2025-06-18T09:02:00",
+  },
+];

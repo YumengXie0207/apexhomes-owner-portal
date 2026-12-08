@@ -159,6 +159,12 @@ export const Icon = {
       <path d="M6 9l6 6 6-6" />
     </svg>
   ),
+  ticket: (p: IconProps) => (
+    <svg {...base(p)}>
+      <path d="M3 9.5V7a1.5 1.5 0 0 1 1.5-1.5h15A1.5 1.5 0 0 1 21 7v2.5a2.5 2.5 0 0 0 0 5V17a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17v-2.5a2.5 2.5 0 0 0 0-5Z" />
+      <path d="M14 5.5v13" />
+    </svg>
+  ),
   bell: (p: IconProps) => (
     <svg {...base(p)}>
       <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />

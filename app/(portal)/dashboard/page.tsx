@@ -177,10 +177,10 @@ export default function DashboardPage() {
             <Icon.clock className="h-[18px] w-[18px] text-gold" /> Recent updates
           </h3>
           <Link
-            href="/messages"
+            href="/tickets"
             className="group inline-flex items-center gap-1.5 text-[12.5px] font-medium text-gold-deep"
           >
-            {"Message your PM "}
+            {"Raise a ticket "}
             <Icon.arrow className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
           </Link>
         </div>

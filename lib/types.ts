@@ -133,3 +133,78 @@ export interface Project {
   customerId: string;
   pmId: string;
 }
+
+/* ------------------------------------------------------------------ *
+ * Tickets
+ *
+ * Replaces the old free-form chat. Reaching out now costs a short form,
+ * which is the point: a ticket carries a category, the build stage it was
+ * raised under, and an owner, so it can be triaged instead of answered ad hoc.
+ * ------------------------------------------------------------------ */
+
+/** Assignment is tracked separately, so these describe work, not ownership. */
+export type TicketStatus = "SUBMITTED" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+
+export type TicketPriority = "NORMAL" | "URGENT";
+
+/** The four stages a build moves through; derived, never picked by hand. */
+export type TicketStage =
+  | "PRE_DESIGN"
+  | "DESIGN"
+  | "PRE_CONSTRUCTION"
+  | "CONSTRUCTION";
+
+/**
+ * Starter set, pending the operations team's own list. Deliberately spans both
+ * "something is wrong" and "I just want to know" — a progress question is a
+ * legitimate ticket, and giving it nowhere to go pushes people back to chat.
+ */
+export type TicketCategory =
+  | "SCHEDULE"
+  | "SCOPE_CHANGE"
+  | "DESIGN_QUESTION"
+  | "PERMIT"
+  | "SITE_ACCESS"
+  | "WORKMANSHIP"
+  | "BILLING"
+  | "DOCUMENT"
+  | "OTHER";
+
+export interface TicketPhoto {
+  id: string;
+  name: string;
+}
+
+export interface TicketComment {
+  id: string;
+  ticketId: string;
+  body: string;
+  fromStaff: boolean;
+  authorName: string;
+  /** ISO timestamp. */
+  at: string;
+}
+
+export interface Ticket {
+  id: string;
+  /** Human-facing reference, shown as #104. */
+  number: number;
+  subject: string;
+  details: string;
+  category: TicketCategory;
+  /** Stamped from the milestone in progress when the ticket was raised. */
+  stage: TicketStage;
+  /** Snapshot of that milestone's name, so later progress doesn't rewrite it. */
+  milestoneName: string;
+  priority: TicketPriority;
+  status: TicketStatus;
+  /** Whether crew may enter without the owner present. */
+  entryOk: boolean;
+  photos: TicketPhoto[];
+  /** ISO timestamp. */
+  raisedAt: string;
+  assigneeId?: string;
+  /** ISO timestamp of the first staff reply, once there is one. */
+  firstRespondedAt?: string;
+  resolvedAt?: string;
+}

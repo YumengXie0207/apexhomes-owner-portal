@@ -6,7 +6,12 @@ import type {
   MilestoneStatus,
   PaymentStatus,
   Role,
+  Ticket,
+  TicketCategory,
+  TicketComment,
+  TicketPriority,
 } from "./types";
+import { stageForMilestone } from "./tickets";
 
 /**
  * In-memory stand-in for a database.
@@ -27,6 +32,8 @@ type Store = {
   payments: typeof seed.payments;
   docs: Doc[];
   messages: Message[];
+  tickets: Ticket[];
+  ticketComments: TicketComment[];
   floorplans: typeof seed.floorplans;
   referrals: typeof seed.referrals;
   ownerInfo: typeof seed.ownerInfo;
@@ -43,6 +50,8 @@ function createStore(): Store {
     payments: seed.payments,
     docs: seed.docs,
     messages: seed.messages,
+    tickets: seed.tickets,
+    ticketComments: seed.ticketComments,
     floorplans: seed.floorplans,
     referrals: seed.referrals,
     ownerInfo: seed.ownerInfo,
@@ -288,4 +297,97 @@ export function addReferral(friendName: string, email: string) {
     invitedAt: new Date().toISOString().slice(0, 10),
     status: "INVITED",
   });
+}
+
+/* ---------------------------------------------------------------- tickets */
+
+/** Newest first — the list reads as a history, so recent work is on top. */
+export const getTickets = () =>
+  [...db.tickets].sort((a, b) => b.raisedAt.localeCompare(a.raisedAt));
+
+export const getTicketById = (id: string) =>
+  db.tickets.find((t) => t.id === id);
+
+export const getTicketComments = (ticketId: string) =>
+  db.ticketComments
+    .filter((c) => c.ticketId === ticketId)
+    .sort((a, b) => a.at.localeCompare(b.at));
+
+export function getTicketCounts() {
+  const all = db.tickets;
+  return {
+    total: all.length,
+    submitted: all.filter((t) => t.status === "SUBMITTED").length,
+    inProgress: all.filter((t) => t.status === "IN_PROGRESS").length,
+    open: all.filter((t) => t.status === "SUBMITTED" || t.status === "IN_PROGRESS")
+      .length,
+    resolved: all.filter((t) => t.status === "RESOLVED").length,
+    closed: all.filter((t) => t.status === "CLOSED").length,
+  };
+}
+
+export function createTicket(input: {
+  subject: string;
+  details: string;
+  category: TicketCategory;
+  priority: TicketPriority;
+  entryOk: boolean;
+  photoNames: string[];
+}): Ticket {
+  // The stage is derived, never submitted: it comes from whatever milestone is
+  // running right now, and is then frozen on the ticket.
+  const milestone = getCurrentMilestone() ?? getNextMilestone();
+  const next = db.tickets.reduce((max, t) => Math.max(max, t.number), 100) + 1;
+
+  const ticket: Ticket = {
+    id: `tkt-${next}`,
+    number: next,
+    subject: input.subject,
+    details: input.details,
+    category: input.category,
+    stage: stageForMilestone(milestone),
+    milestoneName: milestone?.name ?? "—",
+    priority: input.priority,
+    status: "SUBMITTED",
+    entryOk: input.entryOk,
+    photos: input.photoNames.map((name, i) => ({
+      id: `ph-${next}-${i}`,
+      name,
+    })),
+    raisedAt: new Date().toISOString().slice(0, 19),
+  };
+  db.tickets.push(ticket);
+  return ticket;
+}
+
+export function addTicketComment(
+  ticketId: string,
+  body: string,
+  author: { name: string; role: Role },
+) {
+  const ticket = db.tickets.find((t) => t.id === ticketId);
+  if (!ticket) return undefined;
+
+  const fromStaff = isStaff(author.role);
+  const comment: TicketComment = {
+    id: `tc-${Date.now()}`,
+    ticketId,
+    body,
+    fromStaff,
+    authorName: author.name,
+    at: new Date().toISOString().slice(0, 19),
+  };
+  db.ticketComments.push(comment);
+
+  // A staff reply is what stops the response clock and starts the work.
+  if (fromStaff) {
+    ticket.firstRespondedAt ??= comment.at;
+    if (ticket.status === "SUBMITTED") ticket.status = "IN_PROGRESS";
+  }
+  return comment;
+}
+
+export function escalateTicket(id: string) {
+  const ticket = db.tickets.find((t) => t.id === id);
+  if (ticket) ticket.priority = "URGENT";
 }

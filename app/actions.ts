@@ -3,7 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { getSessionUser } from "@/lib/auth";
 import * as store from "@/lib/store";
-import type { DocStatus, MilestoneStatus, PaymentStatus } from "@/lib/types";
+import type {
+  DocStatus,
+  MilestoneStatus,
+  PaymentStatus,
+  TicketCategory,
+  TicketPriority,
+} from "@/lib/types";
 
 /**
  * Demo mutations. Each one writes to the in-memory store in `lib/store.ts` and
@@ -92,4 +98,36 @@ export async function addDocument(input: {
   store.addDoc(input);
   revalidatePath("/admin", "layout");
   revalidatePath("/documents");
+}
+
+/* ---------------------------------------------------------------- tickets */
+
+export async function createTicket(input: {
+  subject: string;
+  details: string;
+  category: TicketCategory;
+  priority: TicketPriority;
+  entryOk: boolean;
+  photoNames: string[];
+}) {
+  requireUser();
+  const ticket = store.createTicket(input);
+  revalidatePath("/tickets");
+  revalidatePath("/admin", "layout");
+  // Hand the id back so the form can send the owner straight to the ticket.
+  return { id: ticket.id, number: ticket.number };
+}
+
+export async function addTicketComment(input: { ticketId: string; body: string }) {
+  const user = requireUser();
+  store.addTicketComment(input.ticketId, input.body, user);
+  revalidatePath(`/tickets/${input.ticketId}`);
+  revalidatePath("/tickets");
+}
+
+export async function escalateTicket(input: { ticketId: string }) {
+  requireUser();
+  store.escalateTicket(input.ticketId);
+  revalidatePath(`/tickets/${input.ticketId}`);
+  revalidatePath("/tickets");
 }

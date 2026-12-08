@@ -1,18 +1,24 @@
 import type { Metadata } from "next";
-import { Hanken_Grotesk, Schibsted_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-const body = Hanken_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// The original used next/font/google, which fetches from fonts.googleapis.com
+// at build time. That call is flaky on CI and broke the Vercel build, so the
+// latin variable WOFF2 for each family is vendored under app/fonts instead.
+// Same typefaces, same CSS variables, same rendering — no network at build.
+const body = localFont({
+  src: "./fonts/hanken-grotesk.woff2",
+  weight: "400 700",
+  style: "normal",
   variable: "--font-body",
   display: "swap",
 });
 
-const display = Schibsted_Grotesk({
-  subsets: ["latin"],
-  weight: ["500", "600"],
+const display = localFont({
+  src: "./fonts/schibsted-grotesk.woff2",
+  weight: "500 600",
+  style: "normal",
   variable: "--font-display",
   display: "swap",
 });

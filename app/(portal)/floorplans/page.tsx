@@ -43,7 +43,8 @@ export default function FloorplansPage() {
                     {plan.name}
                   </h3>
                   <div className="mt-1 text-[13px] text-ink-2">
-                    {plan.beds} bd · {plan.baths} ba ·{" "}
+                    {plan.beds} bd · {plan.baths}
+                    {" ba · "}
                     {plan.sqft.toLocaleString("en-US")} sq ft
                   </div>
                 </div>
@@ -51,7 +52,7 @@ export default function FloorplansPage() {
               </div>
 
               <div className="mt-3 text-[13px] text-ink-3">
-                From{" "}
+                {"From "}
                 <span className="font-semibold text-gold-deep">
                   {money(plan.priceFrom)}
                 </span>

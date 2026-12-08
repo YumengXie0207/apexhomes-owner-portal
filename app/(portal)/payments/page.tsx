@@ -54,7 +54,7 @@ export default function PaymentsPage() {
             {money(billing.total)}
           </div>
           <div className="text-[13px] text-ink-2">
-            {schedules.length} schedule{schedules.length === 1 ? "" : "s"} ·{" "}
+            {schedules.length} schedule{schedules.length === 1 ? "" : "s"}{" · "}
             {project.spec}
           </div>
           <div className="my-5 h-[9px] overflow-hidden rounded-full bg-surface3">
@@ -86,7 +86,7 @@ export default function PaymentsPage() {
                 Draw {awaiting.draw} · {awaiting.milestone} ({awaiting.percent}%)
               </div>
               <div className="mt-3.5 flex items-center gap-2 text-[13px] text-gold-deep">
-                <Icon.calendar className="h-[15px] w-[15px]" /> Due{" "}
+                <Icon.calendar className="h-[15px] w-[15px]" />{" Due "}
                 {formatDate(awaiting.dueDate)}
               </div>
               <div className="mt-5 rounded-xl border border-gold/25 bg-gold/[0.08] px-4 py-3 text-center text-sm text-gold-deep">

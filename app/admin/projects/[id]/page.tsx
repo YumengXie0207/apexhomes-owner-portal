@@ -141,7 +141,8 @@ export default function AdminProjectPage({
                       {payment.milestone}
                     </div>
                     <div className="text-[11.5px] text-ink-3">
-                      {money(payment.amount)} · {payment.percent}% · due{" "}
+                      {money(payment.amount)} · {payment.percent}
+                      {"% · due "}
                       {formatDate(payment.dueDate)}
                     </div>
                   </div>

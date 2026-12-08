@@ -77,8 +77,8 @@ export default function AccountPage() {
               manager for now.
             </p>
             <button
-              disabled
               className="mt-4 w-full cursor-not-allowed rounded-xl border border-line bg-surface2 py-2.5 text-[13px] font-medium text-ink-3"
+              disabled
             >
               Change password
             </button>

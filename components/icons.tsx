@@ -172,7 +172,17 @@ export const Icon = {
     </svg>
   ),
   trash: (p: IconProps) => (
-    <svg {...base(p)} strokeWidth={1.8}>
+    // Unlike the other glyphs this one takes className before the stroke
+    // attributes, matching the original's markup.
+    <svg
+      viewBox="0 0 24 24"
+      {...p}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
     </svg>
   ),

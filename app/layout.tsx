@@ -25,8 +25,7 @@ const display = localFont({
 
 export const metadata: Metadata = {
   title: "ApexHomes · Owner Portal",
-  description:
-    "Track your ADU from contract to keys — milestones, documents, payments and a direct line to your project manager.",
+  description: "Track your ADU build from contract to keys.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

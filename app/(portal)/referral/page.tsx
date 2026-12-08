@@ -37,8 +37,7 @@ export default function ReferralPage() {
           Refer a Friend, Earn Cash Rewards
         </h1>
         <p className="mt-1.5 max-w-xl text-[15px] text-ink-2">
-          Refer someone to build an ADU with ApexHomes. When they sign an ADU
-          contract, you earn cash —{" "}
+          {"Refer someone to build an ADU with ApexHomes. When they sign an ADU contract, you earn cash — "}
           <b className="text-ink">up to {money(MAX_REWARD)}</b> per referral.
         </p>
       </div>
@@ -53,8 +52,8 @@ export default function ReferralPage() {
           <Icon.gift className="h-4 w-4" /> Your referral link
         </div>
         <h2 className="mt-2 font-display text-2xl font-medium text-ink sm:text-[28px]">
-          Earn up to <span className="text-gold-deep">{money(MAX_REWARD)}</span>{" "}
-          per friend.
+          Earn up to <span className="text-gold-deep">{money(MAX_REWARD)}</span>
+          {" per friend."}
         </h2>
         <p className="mt-1.5 max-w-lg text-[14px] text-ink-2">
           Cash, paid when your referral signs. Sign within 1 month and the

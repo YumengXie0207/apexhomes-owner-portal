@@ -125,7 +125,7 @@ export function Chat({ messages, header }: ChatProps) {
                       message.mine ? "justify-end" : ""
                     }`}
                   >
-                    <b className="font-semibold text-ink-2">{message.who}</b> ·{" "}
+                    <b className="font-semibold text-ink-2">{message.who}</b>{" · "}
                     {time}
                   </div>
                   <div
@@ -162,7 +162,6 @@ export function Chat({ messages, header }: ChatProps) {
         />
         <button
           type="submit"
-          aria-label="Send message"
           disabled={pending || !draft.trim()}
           className="grid h-[46px] w-[46px] flex-none place-items-center rounded-full bg-gradient-to-br from-gold-bright to-gold-deep text-onGold shadow-goldglow transition hover:scale-105 disabled:opacity-50"
         >

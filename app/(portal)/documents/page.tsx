@@ -136,7 +136,6 @@ function DocCard({ doc }: { doc: Doc }) {
             </button>
           ) : awaitingIssue ? null : (
             <button
-              aria-label={`Download ${doc.name}`}
               className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line bg-surface2 text-ink-2 transition hover:border-gold/30 hover:bg-gold/10 hover:text-gold-deep"
             >
               <Icon.download className="h-4 w-4" />

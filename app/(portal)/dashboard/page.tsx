@@ -35,19 +35,24 @@ export default function DashboardPage() {
             {project.address} ADU
           </h1>
           <p className="mt-1.5 text-[15px] text-ink-2">
-            {project.city}, {project.state} {project.zip} · {project.spec}
+            {project.city}, {`${project.state} ${project.zip}`} · {project.spec}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/[0.06] px-3.5 py-2 text-[13px] font-medium text-gold-deep">
             <Icon.home className="h-4 w-4 text-gold" />
-            {current
-              ? ` Phase ${current.order} — ${current.name}`
-              : " Phase — not started"}
+            {current ? (
+              <>
+                {" Phase "}
+                {current.order} — {current.name}
+              </>
+            ) : (
+              " Phase — not started"
+            )}
           </span>
           {project.active && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-good/12 px-3.5 py-2 text-[13px] font-medium text-good">
-              <Icon.check className="h-3.5 w-3.5" />
+              <Icon.check className="h-3.5 w-3.5" />{" "}
               Active
             </span>
           )}
@@ -109,7 +114,8 @@ export default function DashboardPage() {
               Current Milestone
             </div>
             <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-ink-2">
-              <b className="font-semibold text-ink">{current.name}</b> —{" "}
+              <b className="font-semibold text-ink">{current.name}</b>
+              {" — "}
               {current.description}
             </p>
           </div>
@@ -121,7 +127,7 @@ export default function DashboardPage() {
               className="group inline-flex items-center gap-2.5 text-[14px] text-ink-2 transition hover:text-ink"
             >
               <Icon.arrow className="h-4 w-4 text-gold transition group-hover:translate-x-0.5" />
-              Next Milestone:{" "}
+              {"Next Milestone: "}
               <b className="font-semibold text-ink">{next.name}</b>
             </Link>
           </div>
@@ -174,7 +180,7 @@ export default function DashboardPage() {
             href="/messages"
             className="group inline-flex items-center gap-1.5 text-[12.5px] font-medium text-gold-deep"
           >
-            Message your PM
+            {"Message your PM "}
             <Icon.arrow className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
           </Link>
         </div>
@@ -213,7 +219,7 @@ export default function DashboardPage() {
             href="/timeline"
             className="group inline-flex items-center gap-1.5 text-[12.5px] font-medium text-gold-deep"
           >
-            See all
+            {"See all "}
             <Icon.arrow className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
           </Link>
         </div>

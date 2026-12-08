@@ -151,7 +151,6 @@ export function Shell({ nav, user, subtitle, pmFooter, children }: ShellProps) {
         <header className="sticky top-0 z-20 flex items-center gap-4 border-b border-line bg-bg/85 px-5 py-4 backdrop-blur-md sm:px-9">
           <button
             onClick={() => setDrawerOpen(true)}
-            aria-label="Open menu"
             className="grid h-10 w-10 place-items-center rounded-[11px] border border-line bg-surface lg:hidden"
           >
             <Icon.menu className="h-5 w-5" />

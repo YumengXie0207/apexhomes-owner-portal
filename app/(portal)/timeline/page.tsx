@@ -127,7 +127,7 @@ function MilestoneRow({
 
         {milestone.note && (
           <div className="mt-3 flex items-start gap-2 rounded-lg border border-line border-l-2 border-l-gold bg-surface2 px-3 py-2 text-[12.5px] text-ink-2">
-            <Icon.clock className="mt-0.5 h-[15px] w-[15px] flex-none text-gold" />
+            <Icon.clock className="mt-0.5 h-[15px] w-[15px] flex-none text-gold" />{" "}
             {milestone.note}
           </div>
         )}

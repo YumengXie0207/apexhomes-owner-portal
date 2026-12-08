@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatDate } from "@/lib/format";
 import { getTickets, getUserById } from "@/lib/store";
 import {
@@ -11,8 +12,7 @@ import {
 /**
  * Staff-side view of what the owner has raised.
  *
- * Read-only: triage — assigning, replying, closing — waits on the operations
- * team's own categories and routing rules, which aren't defined yet.
+ * A summary only: open a ticket, or the full queue, to act on it.
  */
 export function TicketQueue({ customerName }: { customerName: string }) {
   const tickets = getTickets();
@@ -29,9 +29,17 @@ export function TicketQueue({ customerName }: { customerName: string }) {
             Raised by {customerName}
           </p>
         </div>
-        <span className="badge border-gold/25 bg-gold/12 text-gold-deep">
-          {open} open
-        </span>
+        <div className="flex items-center gap-2.5">
+          <span className="badge border-gold/25 bg-gold/12 text-gold-deep">
+            {open} open
+          </span>
+          <Link
+            href="/admin/tickets"
+            className="text-[12.5px] font-medium text-gold-deep transition hover:text-gold"
+          >
+            Queue
+          </Link>
+        </div>
       </div>
 
       {tickets.length === 0 ? (
@@ -61,9 +69,12 @@ export function TicketQueue({ customerName }: { customerName: string }) {
                         </span>
                       )}
                     </div>
-                    <div className="mt-0.5 text-[14px] font-medium leading-snug text-ink">
+                    <Link
+                      href={`/admin/tickets/${ticket.id}`}
+                      className="mt-0.5 block text-[14px] font-medium leading-snug text-ink transition hover:text-gold-deep"
+                    >
                       {ticket.subject}
-                    </div>
+                    </Link>
                     <div className="mt-1 text-[12px] text-ink-3">
                       {CATEGORY_LABEL[ticket.category]} ·{" "}
                       {STAGE_LABEL[ticket.stage]} · {formatDate(ticket.raisedAt)}

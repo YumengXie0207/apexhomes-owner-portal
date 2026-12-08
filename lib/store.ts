@@ -10,6 +10,7 @@ import type {
   TicketCategory,
   TicketComment,
   TicketPriority,
+  TicketStatus,
 } from "./types";
 import { stageForMilestone } from "./tickets";
 
@@ -390,4 +391,28 @@ export function addTicketComment(
 export function escalateTicket(id: string) {
   const ticket = db.tickets.find((t) => t.id === id);
   if (ticket) ticket.priority = "URGENT";
+}
+
+/** Everyone who can own a ticket: project managers and admins. */
+export const getAssignableUsers = () => db.users.filter((u) => isStaff(u.role));
+
+/** Pass undefined to put a ticket back in the unassigned pile. */
+export function assignTicket(id: string, assigneeId: string | undefined) {
+  const ticket = db.tickets.find((t) => t.id === id);
+  if (!ticket) return;
+  ticket.assigneeId = assigneeId;
+  // Picking something up is the same act as starting on it.
+  if (assigneeId && ticket.status === "SUBMITTED") ticket.status = "IN_PROGRESS";
+}
+
+export function setTicketStatus(id: string, status: TicketStatus) {
+  const ticket = db.tickets.find((t) => t.id === id);
+  if (!ticket) return;
+  ticket.status = status;
+  if (status === "RESOLVED" || status === "CLOSED") {
+    ticket.resolvedAt ??= new Date().toISOString().slice(0, 19);
+  } else {
+    // Reopening clears the resolution date rather than leaving a stale one.
+    ticket.resolvedAt = undefined;
+  }
 }

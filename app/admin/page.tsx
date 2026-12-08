@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { formatDate, money } from "@/lib/format";
 import {
-  getMessages,
   getProgress,
   getProject,
+  getTicketCounts,
   getUserById,
 } from "@/lib/store";
 
@@ -12,7 +12,7 @@ export default function AdminProjectsPage() {
   const project = getProject();
   const customer = getUserById(project.customerId);
   const progress = getProgress();
-  const messageCount = getMessages().length;
+  const tickets = getTicketCounts();
 
   // One demo build, but the tiles are written as aggregates so adding more
   // projects to the mock data keeps them correct.
@@ -28,8 +28,8 @@ export default function AdminProjectsPage() {
           All projects
         </h1>
         <p className="mt-1.5 max-w-xl text-ink-2">
-          Manage milestones, payments, documents and customer messages across
-          every ApexHomes build.
+          Manage milestones, payments, documents and owner tickets across every
+          ApexHomes build.
         </p>
       </div>
 
@@ -37,7 +37,7 @@ export default function AdminProjectsPage() {
         <Tile icon="folder" value={String(projects.length)} label="Total Projects" />
         <Tile icon="home" value={String(activeCount)} label="Active Builds" highlight />
         <Tile icon="pay" value={money(contractValue)} label="Contract Value" />
-        <Tile icon="chat" value={String(messageCount)} label="Messages" />
+        <Tile icon="ticket" value={String(tickets.open)} label="Open Tickets" />
       </div>
 
       <div className="mt-6 space-y-3">

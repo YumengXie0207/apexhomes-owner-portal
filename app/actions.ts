@@ -9,6 +9,7 @@ import type {
   PaymentStatus,
   TicketCategory,
   TicketPriority,
+  TicketStatus,
 } from "@/lib/types";
 
 /**
@@ -130,4 +131,24 @@ export async function escalateTicket(input: { ticketId: string }) {
   store.escalateTicket(input.ticketId);
   revalidatePath(`/tickets/${input.ticketId}`);
   revalidatePath("/tickets");
+}
+
+export async function assignTicket(input: {
+  ticketId: string;
+  assigneeId: string | null;
+}) {
+  requireStaff();
+  store.assignTicket(input.ticketId, input.assigneeId ?? undefined);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/tickets", "layout");
+}
+
+export async function setTicketStatus(input: {
+  ticketId: string;
+  status: TicketStatus;
+}) {
+  requireStaff();
+  store.setTicketStatus(input.ticketId, input.status);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/tickets", "layout");
 }

@@ -33,10 +33,14 @@ export function Shell({ nav, user, subtitle, pmFooter, children }: ShellProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  // Longest href wins, so /admin/tickets highlights Tickets rather than the
+  // /admin entry it also sits under.
   const active =
-    nav.find(
-      (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
-    ) ?? nav[0];
+    [...nav]
+      .sort((a, b) => b.href.length - a.href.length)
+      .find(
+        (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+      ) ?? nav[0];
 
   // Walk the flat nav and bundle consecutive items sharing a group heading.
   const groups: { label?: string; items: NavItem[] }[] = [];

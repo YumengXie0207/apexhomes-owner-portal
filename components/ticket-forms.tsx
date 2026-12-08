@@ -260,7 +260,13 @@ export function NewTicketForm({
 }
 
 /** Reply box on a ticket. Scoped to this ticket — there is no open chat. */
-export function TicketReplyForm({ ticketId }: { ticketId: string }) {
+export function TicketReplyForm({
+  ticketId,
+  placeholder = "Add to this ticket…",
+}: {
+  ticketId: string;
+  placeholder?: string;
+}) {
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -289,7 +295,7 @@ export function TicketReplyForm({ ticketId }: { ticketId: string }) {
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Add to this ticket…"
+          placeholder={placeholder}
           className={`${INPUT} min-h-[52px] resize-y`}
           rows={2}
         />

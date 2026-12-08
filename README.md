@@ -4,6 +4,9 @@ A faithful reconstruction of the ApexHomes ADU owner-portal prototype, rebuilt f
 deployed site at `apexhomes-portal-v11.vercel.app` after the original v0/Vercel project
 became inaccessible.
 
+**Live demo:** <https://apexhomes-owner-portal.vercel.app>
+**Source:** <https://github.com/YumengXie0207/apexhomes-owner-portal>
+
 This is a **frontend-only demo**: no database, no real authentication, no external API
 calls. Every page renders from an in-memory mock dataset, and roles are switched by
 signing in as one of three seeded demo users.
@@ -117,8 +120,12 @@ so it survives hot reloads in dev. Mutations are in-memory only:
   make may not appear on the next request. This matches a demo prototype's behaviour and
   is expected — swap `lib/store.ts` for a real database if you need persistence.
 
-**Fonts.** Hanken Grotesk (`--font-body`) and Schibsted Grotesk (`--font-display`) via
-`next/font/google`.
+**Fonts.** Hanken Grotesk (`--font-body`) and Schibsted Grotesk (`--font-display`),
+self-hosted from `app/fonts` via `next/font/local`. The original used
+`next/font/google`, which resolves the families against fonts.googleapis.com during
+the build; that call failed on Vercel and broke the deploy, so the latin-subset
+variable WOFF2 for each family is vendored instead. Same typefaces, same CSS
+variables, same rendering — and the build no longer needs the network.
 
 ---
 

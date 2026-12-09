@@ -26,6 +26,9 @@ export const PORTAL_URL = "https://apexhomes-owner-portal.vercel.app";
 export const SITE_URL = "https://www.apex-homes.us";
 export const UTM = "utm_source=portal&utm_medium=email&utm_campaign=portal_welcome";
 
+/** Straight to the form. The portal exists by the time this email goes out. */
+export const RAISE_TICKET_URL = `${PORTAL_URL}/tickets/new`;
+
 /** How long the design call runs, stated so clients can plan around it. */
 export const CALL_DURATION = "about 90 minutes";
 
@@ -145,18 +148,14 @@ ${areas}
 
 TICKETS - THIS IS HOW YOU REACH US
 
-Anything you need from us during the build goes here: a question about the
-schedule, something that does not look right on site, an invoice you do not
-recognise, a document you cannot find, or a change you are thinking about.
+Raise one for a question, something that needs fixing, a follow-up, or a
+change you are considering. ${input.coordinatorName} replies to your own
+email inbox within 24-36 hours.
 
-You pick a category and tell us what is happening. It gets a number, a named
-owner and a status you can follow - and ${input.coordinatorName} replies to
-your own email inbox within 24-36 hours, so you are never sitting in the
-portal waiting for an answer.
+In the portal: Tickets in the left-hand menu, then "Raise a Ticket" at the
+top right. Or go straight there:
 
-Why not just email? An email sits with one person and stops when that person
-is away. A ticket is assigned and tracked, so nothing quietly goes missing -
-and you can see where it stands without having to ask.
+${RAISE_TICKET_URL}
 
 YOUR SIGN-IN
 
@@ -367,10 +366,14 @@ ${sectionHeading("Step Two", "Your Apex Homes portal")}
 </tr>
 
 <!--
-  Tickets gets the same treatment as the booking block because it is the other
-  thing this email has to land. Everything above is description; this is a
-  habit we are asking the client to form, and it only forms if they understand
-  why it is better for them than emailing one person.
+  Tickets is the one habit this email has to establish, so it keeps the
+  emphasis of the booking block. The copy is two sentences and the annotated
+  screenshot does the explaining — showing where to click beats describing it.
+
+  The reasons listed are deliberately the ones only we can answer. Nothing here
+  invites a client to raise a ticket for something they could read off
+  Milestones, Billing or Documents themselves; offering that would undo the
+  routing the portal is for.
 -->
 <tr>
   <td class="mobile-pad" style="padding:20px 40px 0 40px;">
@@ -380,23 +383,16 @@ ${sectionHeading("Step Two", "Your Apex Homes portal")}
           Tickets — this is how you reach us
         </p>
         <p style="margin:12px 0 0 0; font-family:${SERIF}; font-size:15px; line-height:1.6; color:#000000;">
-          Anything you need from us during the build goes here: a question about
-          the schedule, something that does not look right on site, an invoice
-          you do not recognise, a document you cannot find, or a change you are
-          thinking about.
+          Raise one for a question, something that needs fixing, a follow-up, or
+          a change you are considering. ${esc(input.coordinatorName)} replies to
+          your own email inbox within 24&ndash;36 hours.
         </p>
-        <p style="margin:12px 0 0 0; font-family:${SERIF}; font-size:15px; line-height:1.6; color:#000000;">
-          You pick a category and tell us what is happening. It gets a number, a
-          named owner and a status you can follow — and
-          <strong>${esc(input.coordinatorName)} replies to your own email
-          inbox</strong> within 24&ndash;36 hours, so you are never sitting in
-          the portal waiting for an answer.
-        </p>
-        <p style="margin:12px 0 0 0; font-family:${SERIF}; font-size:15px; line-height:1.6; color:#444444;">
-          <em>Why not just email?</em> An email sits with one person and stops
-          when that person is away. A ticket is assigned and tracked, so nothing
-          quietly goes missing — and you can see where it stands without having
-          to ask.
+
+        <img src="${PORTAL_URL}/email/raise-a-ticket.png" width="512" alt="The portal with two steps marked: step one, Tickets in the left-hand menu; step two, the Raise a Ticket button at the top right of that page" style="display:block; width:100%; max-width:512px; height:auto; margin:16px 0 0 0; border:1px solid #D6E0C2;">
+
+        <p style="margin:16px 0 0 0; font-family:${SERIF}; font-size:14px; line-height:1.6; color:#444444;">
+          Or go straight there:<br />
+          <a href="${RAISE_TICKET_URL}?${UTM}&amp;utm_content=raise_ticket" target="_blank" style="color:#37521E; font-weight:600; text-decoration:underline; word-break:break-all;">${RAISE_TICKET_URL.replace("https://", "")}</a>
         </p>
       </td></tr></tbody>
     </table>

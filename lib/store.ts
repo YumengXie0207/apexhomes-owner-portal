@@ -1,4 +1,5 @@
 import * as seed from "./mock-data";
+import { DRAW_SCHEDULE, drawAmount, scheduleTotalFor } from "./billing-schedule";
 import type {
   Doc,
   DocStatus,
@@ -246,9 +247,13 @@ export function getPendingActions(projectId: string): PendingAction[] {
     });
   }
 
+  // Only a dated draw is one we have actually invoiced. An undated one is
+  // still waiting on its inspection or approval, and asking the client to pay
+  // it is the same mistake as invoicing before the contract releases the money.
   const next = getPayments(projectId)
-    .filter((p) => p.status === "UPCOMING")
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+    .filter((p) => p.status === "UPCOMING" && p.dueDate)
+    // Undated draws sort last: a dated one is always the nearer call to action.
+    .sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"))[0];
 
   if (next) {
     const schedule = db.schedules.find((s) => s.id === next.scheduleId);
@@ -595,7 +600,6 @@ function milestoneTemplate() {
       order: m.order,
       name: m.name,
       description: m.description,
-      drawPercent: m.drawPercent,
     }));
 }
 
@@ -661,44 +665,48 @@ export function createProject(input: {
   db.projects.push(project);
 
   const template = milestoneTemplate();
-  for (const row of template) {
+  for (const [index, row] of template.entries()) {
+    // The contract is signed before the project exists — that is what opens
+    // it — so the first phase is already behind the client by the time they
+    // ever see the portal. Seeding it as upcoming showed them a build that
+    // had not started on the day they were invited into it.
+    const signed = index === 0;
     db.milestones.push({
       id: `ms-${stamp}-${row.order}`,
       projectId: id,
       order: row.order,
       name: row.name,
       description: row.description,
-      status: "UPCOMING",
-      drawPercent: row.drawPercent,
+      status: signed ? "COMPLETED" : "UPCOMING",
+      date: signed ? input.contractSignedAt : undefined,
     });
   }
 
-  // Main contract draw schedule, built from the phases that release money.
+  // The draw schedule comes from the contract, not from the phase list. See
+  // lib/billing-schedule.ts for why those are no longer the same thing.
   const scheduleId = `sch-${stamp}`;
   db.schedules.push({
     id: scheduleId,
     projectId: id,
     kind: "MAIN",
     name: "Main Contract",
-    total: input.contractValue,
+    total: scheduleTotalFor(input.contractValue),
   });
 
-  let draw = 0;
-  for (const row of template) {
-    if (!row.drawPercent) continue;
-    draw += 1;
+  DRAW_SCHEDULE.forEach((row, index) => {
     db.payments.push({
-      id: `pay-${stamp}-${draw}`,
+      id: `pay-${stamp}-${index + 1}`,
       projectId: id,
       scheduleId,
-      draw,
-      milestone: row.name,
-      amount: Math.round((input.contractValue * row.drawPercent) / 100),
-      percent: row.drawPercent,
-      dueDate: input.estCompletionAt,
+      draw: index + 1,
+      milestone: row.milestone,
+      amount: drawAmount(row, input.contractValue),
+      percent: row.percent,
+      // No dueDate: these are inspections and approvals, and staff set the
+      // date when the event is in sight. See the note on Payment.dueDate.
       status: "UPCOMING",
     });
-  }
+  });
 
   return project;
 }

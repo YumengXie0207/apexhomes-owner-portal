@@ -92,7 +92,6 @@ export const milestones: Milestone[] = [
     description: "Your project kicked off. Team assigned and onboarding complete.",
     status: "COMPLETED",
     date: "2025-03-03",
-    drawPercent: 10,
   },
   {
     id: "ms-02",
@@ -119,7 +118,6 @@ export const milestones: Milestone[] = [
     description: "Your complete plan set was submitted to the City of San Jose.",
     status: "COMPLETED",
     date: "2025-04-25",
-    drawPercent: 15,
   },
   {
     id: "ms-05",
@@ -147,7 +145,6 @@ export const milestones: Milestone[] = [
       "Excavation, footings and slab poured, cured, and passed city inspection.",
     status: "COMPLETED",
     date: "2025-07-25",
-    drawPercent: 20,
     note: "Passed inspection on the first visit.",
   },
   {
@@ -158,7 +155,6 @@ export const milestones: Milestone[] = [
       "Wall framing is up; roof framing and sheathing now underway. Framing inspection scheduled next.",
     status: "IN_PROGRESS",
     date: "2025-07-28",
-    drawPercent: 20,
     note: "Roof framing underway · framing inspection scheduled Aug 15.",
   },
   {
@@ -169,7 +165,6 @@ export const milestones: Milestone[] = [
       "Rough plumbing, electrical and HVAC installed, then rough inspections.",
     status: "UPCOMING",
     estDate: "2025-08-18",
-    drawPercent: 20,
   },
   {
     id: "ms-10",
@@ -222,7 +217,6 @@ export const milestones: Milestone[] = [
       "The city issues your CO — your ADU is officially, legally habitable.",
     status: "UPCOMING",
     estDate: "2025-11-14",
-    drawPercent: 15,
   },
   {
     id: "ms-16",
@@ -256,7 +250,8 @@ export const updates: Update[] = [
 ];
 
 export const schedules: Schedule[] = [
-  { id: "sch-main", kind: "MAIN", name: "Main Contract", total: 312_000 },
+  // 312,000 contract + the 1,000 execution fee that sits outside the 100%.
+  { id: "sch-main", kind: "MAIN", name: "Main Contract", total: 313_000 },
   {
     id: "sch-co-1",
     kind: "CHANGE_ORDER",
@@ -265,14 +260,26 @@ export const schedules: Schedule[] = [
   },
 ];
 
+/**
+ * The nine draws of the signed contract, on a $312,000 build.
+ *
+ * `milestone` is the contract's own wording for the event that releases the
+ * money — an approval, not the work. These names deliberately do not match the
+ * milestone list, because they are not the same thing: the City approving the
+ * framing inspection is what bills, and framing being finished is what shows
+ * up on the timeline weeks earlier.
+ *
+ * This project is mid-framing, so everything through mobilization is paid and
+ * the first 25% is still waiting on an inspection scheduled for 15 August.
+ */
 export const payments: Payment[] = [
   {
     id: "pay-main-1",
     scheduleId: "sch-main",
     draw: 1,
-    milestone: "Contract signing",
-    amount: 31_200,
-    percent: 10,
+    milestone: "Apex Homes Contract Execution",
+    amount: 1_000,
+    percent: 0,
     dueDate: "2025-03-03",
     status: "PAID",
   },
@@ -280,50 +287,76 @@ export const payments: Payment[] = [
     id: "pay-main-2",
     scheduleId: "sch-main",
     draw: 2,
-    milestone: "Permit submission",
-    amount: 46_800,
-    percent: 15,
-    dueDate: "2025-04-21",
+    milestone: "Apex Homes Design Confirmation Letter Issuance",
+    amount: 7_800,
+    percent: 2.5,
+    dueDate: "2025-04-11",
     status: "PAID",
   },
   {
     id: "pay-main-3",
     scheduleId: "sch-main",
     draw: 3,
-    milestone: "Foundation complete",
-    amount: 62_400,
-    percent: 20,
-    dueDate: "2025-07-25",
+    milestone: "Submission of Building Permit Application",
+    amount: 7_800,
+    percent: 2.5,
+    dueDate: "2025-05-02",
     status: "PAID",
   },
   {
     id: "pay-main-4",
     scheduleId: "sch-main",
     draw: 4,
-    milestone: "Framing complete",
-    amount: 62_400,
-    percent: 20,
-    dueDate: "2025-08-18",
-    status: "PENDING_APPROVAL",
+    milestone: "City Official Building Permit Approved",
+    amount: 15_600,
+    percent: 5,
+    dueDate: "2025-06-27",
+    status: "PAID",
   },
   {
     id: "pay-main-5",
     scheduleId: "sch-main",
     draw: 5,
-    milestone: "MEP rough-in complete",
-    amount: 62_400,
-    percent: 20,
-    dueDate: "2025-09-05",
-    status: "UPCOMING",
+    milestone: "Construction Mobilization — Pre-Construction Ready",
+    amount: 31_200,
+    percent: 10,
+    dueDate: "2025-07-18",
+    status: "PAID",
   },
   {
     id: "pay-main-6",
     scheduleId: "sch-main",
     draw: 6,
-    milestone: "Final inspection & CO",
-    amount: 46_800,
-    percent: 15,
-    dueDate: "2025-11-14",
+    milestone: "Building Inspection — Framing Approved",
+    amount: 78_000,
+    percent: 25,
+    status: "UPCOMING",
+  },
+  {
+    id: "pay-main-7",
+    scheduleId: "sch-main",
+    draw: 7,
+    milestone: "Building Inspection — MEP Approved",
+    amount: 78_000,
+    percent: 25,
+    status: "UPCOMING",
+  },
+  {
+    id: "pay-main-8",
+    scheduleId: "sch-main",
+    draw: 8,
+    milestone: "Interior Finishing Substantially Complete",
+    amount: 78_000,
+    percent: 25,
+    status: "UPCOMING",
+  },
+  {
+    id: "pay-main-9",
+    scheduleId: "sch-main",
+    draw: 9,
+    milestone: "All Building Inspections Approved",
+    amount: 15_600,
+    percent: 5,
     status: "UPCOMING",
   },
   {

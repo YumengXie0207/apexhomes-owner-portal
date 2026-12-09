@@ -9,75 +9,47 @@ Everything else below is unbuilt.
 
 ---
 
-## 1. First: the schedule in the portal is not the schedule in the contract
+## 1. Billing now carries the contract; milestones do not
 
-The seed data in `lib/mock-data.ts` carries a placeholder draw schedule that
-pre-dates the signed contract. It does not match.
+The draw schedule used to be *derived* from the milestone list — each phase
+carried a `drawPercent` and the payments were generated from those. One list
+was answering two questions, and it could not answer both.
 
-| | Portal today | Signed contract |
-|---|---|---|
-| | Contract Signed 10% | Contract Execution $1,000 flat |
-| | Permit Submission 15% | Design Confirmation Letter 2.5% |
-| | Foundation 20% | Permit Application Submitted 2.5% |
-| | Framing 20% | Permit Approved 5% |
-| | Rough MEP 20% | Construction Mobilization 10% |
-| | Certificate of Occupancy 15% | Framing Inspection Approved 25% |
-| | | MEP Inspection Approved 25% |
-| | | Interior Finishing Substantially Complete 25% |
-| | | All Building Inspections Approved 5% |
+It has been separated (`lib/billing-schedule.ts`):
 
-Both total 100%, and that is the only thing they agree on.
+- **Milestones** are progress. The delivery team will almost certainly want
+  them finer-grained than the contract, and they are free to be. They carry no
+  money at all now.
+- **Draws** are money, fixed by the contract, in the contract's own wording.
 
-**The difference that matters is not the numbers.** The contract attaches money
-to an *approval event*. The portal attaches it to a *work phase*. Those are
-different moments:
+That matters beyond tidiness, because the two lists disagree about *when*:
 
-> Contract: **Building Inspection – Framing Approved** — 25%
-> Portal: **Framing** — 20%
+> Contract: **Building Inspection — Framing Approved** — 25%
+> Milestone: **Framing**
 
-Framing being finished and the City signing off on framing can be weeks apart.
-An invoice wired to "Framing complete" goes out weeks early and is not owed yet
-under the contract. That is a demand for ~25% of the contract value that the
-client is entitled to refuse, in writing, from us.
+Framing being finished and the City signing off on it can be weeks apart. The
+old wiring hung the 25% on the work phase, so an invoice built from it would
+have gone out weeks before the contract released the money — a demand for a
+quarter of the contract value that the client could refuse in writing.
 
-So before any invoice email can be built, the portal's milestone list has to
-carry the contract's events. Concretely, these are missing as milestones:
-
-- **Site Verification** — which is the trigger for the welcome email we already
-  wrote. The email says site verification is complete; there is no phase in the
-  portal that says so.
-- **Building Inspection – Framing Approved**
-- **Building Inspection – MEP Approved**
-- **All Building Inspections Approved**
-
-And the money has to move off the work phases onto those events.
-
-### Proposed mapping
-
-The contract groups work items (no %) with a trigger event (the %). The portal
-should keep both, because the work item is what the client sees progress on and
-the event is what bills.
-
-| Contract | Work phases (progress only) | Draw event (bills) | % |
-|---|---|---|---|
-| 1st | Contract Execution | — | $1,000 flat |
-| 1st | Site Verification | — | — |
-| 2nd | Conceptual Design | Design Confirmation Letter issued | 2.5% |
-| 3rd | Design Package Preparation | Permit Application submitted | 2.5% |
-| 4th | Building Permit Services | City Permit Approved | 5% |
-| 5th | Pre-Construction | Construction Mobilization ready | 10% |
-| 6th | Foundation, Framing | Framing Inspection Approved | 25% |
-| 7th | MEP Rough-In | MEP Inspection Approved | 25% |
-| 8th | Interior Finishing | Interior Finishing Substantially Complete | 25% |
-| 9th | Project Completion | All Building Inspections Approved | 5% |
-
-Cumulative: 2.5 / 5 / 10 / 20 / 45 / 70 / 95 / 100.
+The nine draws, in contract order: contract execution ($1,000 flat), then
+2.5 / 2.5 / 5 / 10 / 25 / 25 / 25 / 5 per cent. Cumulative: 2.5 / 5 / 10 / 20 /
+45 / 70 / 95 / 100.
 
 **80% of the contract bills during construction, in three consecutive 25%
 draws.** On a $284,000 job that is three invoices of ~$71,000 with weeks
 between them. That shapes the whole program — see A4 below.
 
----
+### A draw has no due date until it is invoiced
+
+Draw events are inspections and approvals. Nobody can promise a date for them,
+so `Payment.dueDate` is optional and a new project's draws carry none. Billing
+shows them as "—", and Pending Actions does not chase an undated draw, because
+asking a client to pay before the triggering event is the same mistake as
+invoicing before it.
+
+Staff set the date when they invoice. What that date should be is question 2
+below, and it is the one answer the whole of Track A waits on.
 
 ## 2. Two tracks that never mix
 

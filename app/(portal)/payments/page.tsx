@@ -83,12 +83,15 @@ export default function PaymentsPage() {
                 {money(awaiting.amount)}
               </div>
               <div className="mt-1.5 text-[13.5px] text-ink-2">
-                Draw {awaiting.draw} · {awaiting.milestone} ({awaiting.percent}%)
+                Draw {awaiting.draw} · {awaiting.milestone}
+                {awaiting.percent > 0 ? ` (${awaiting.percent}%)` : ""}
               </div>
-              <div className="mt-3.5 flex items-center gap-2 text-[13px] text-gold-deep">
-                <Icon.calendar className="h-[15px] w-[15px]" />{" Due "}
-                {formatDate(awaiting.dueDate)}
-              </div>
+              {awaiting.dueDate && (
+                <div className="mt-3.5 flex items-center gap-2 text-[13px] text-gold-deep">
+                  <Icon.calendar className="h-[15px] w-[15px]" />{" Due "}
+                  {formatDate(awaiting.dueDate)}
+                </div>
+              )}
               <div className="mt-5 rounded-xl border border-gold/25 bg-gold/[0.08] px-4 py-3 text-center text-sm text-gold-deep">
                 Submitted — your PM will confirm shortly.
               </div>
@@ -134,7 +137,7 @@ export default function PaymentsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {getPayments(schedule.id).map((payment) => (
+                  {getPayments(project.id, schedule.id).map((payment) => (
                     <PaymentRow
                       key={payment.id}
                       payment={payment}
@@ -172,13 +175,17 @@ function PaymentRow({
       </td>
       <td className="px-5 py-3.5">
         <span className="font-medium text-ink">{payment.milestone}</span>{" "}
-        <span className="text-xs text-ink-3">· {payment.percent}%</span>
+        {/* Contract execution is a fixed fee outside the 100%, so it has no
+            percentage to show and "· 0%" would read as a billing error. */}
+        <span className="text-xs text-ink-3">
+          {payment.percent > 0 ? `· ${payment.percent}%` : "· fixed fee"}
+        </span>
       </td>
       <td className="px-5 py-3.5 font-semibold tabular-nums text-ink">
         {money(payment.amount)}
       </td>
       <td className="hidden px-5 py-3.5 text-ink-2 sm:table-cell">
-        {formatDate(payment.dueDate)}
+        {payment.dueDate ? formatDate(payment.dueDate) : "—"}
       </td>
       <td className="px-5 py-3.5">
         <span className={`badge ${STATUS_BADGE[payment.status]}`}>

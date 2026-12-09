@@ -113,7 +113,6 @@ function MilestoneRow({
             </h4>
             <div className="mt-0.5 text-xs text-ink-3">
               <span className="text-gold-deep">{timing}</span>
-              {milestone.drawPercent ? ` · draw ${milestone.drawPercent}%` : ""}
             </div>
           </div>
           <span className={`badge ${STATUS_BADGE[milestone.status]}`}>

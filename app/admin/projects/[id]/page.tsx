@@ -47,10 +47,11 @@ export default function AdminProjectPage({
   const billing = getBilling(project.id);
   const progress = getProgress(project.id);
 
-  // Draw number first, then milestone name, so the main contract and any
-  // change orders interleave predictably.
+  // Grouped by schedule, then in draw order. These used to interleave on draw
+  // number, which put the main contract's D1 next to a change order's D1 and
+  // read as a duplicate row — harmless at six draws, confusing at nine.
   const payments = getPayments(project.id).sort(
-    (a, b) => a.draw - b.draw || a.milestone.localeCompare(b.milestone),
+    (a, b) => a.scheduleId.localeCompare(b.scheduleId) || a.draw - b.draw,
   );
 
   return (
@@ -120,9 +121,6 @@ export default function AdminProjectPage({
                           : milestone.estDate
                             ? `Est. ${formatDate(milestone.estDate)}`
                             : "Not scheduled yet"}
-                      {milestone.drawPercent
-                        ? ` · draw ${milestone.drawPercent}%`
-                        : ""}
                     </div>
                   </div>
                   <MilestoneControl id={milestone.id} status={milestone.status} />
@@ -147,9 +145,11 @@ export default function AdminProjectPage({
                       {payment.milestone}
                     </div>
                     <div className="text-[11.5px] text-ink-3">
-                      {money(payment.amount)} · {payment.percent}
-                      {"% · due "}
-                      {formatDate(payment.dueDate)}
+                      {money(payment.amount)}
+                      {payment.percent > 0 ? ` · ${payment.percent}%` : " · fixed fee"}
+                      {payment.dueDate
+                        ? ` · due ${formatDate(payment.dueDate)}`
+                        : " · no date set"}
                     </div>
                   </div>
                   <PaymentControl id={payment.id} status={payment.status} />

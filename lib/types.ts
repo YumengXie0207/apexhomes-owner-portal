@@ -53,8 +53,6 @@ export interface Milestone {
   date?: string;
   /** ISO date the phase is forecast to start, for upcoming phases. */
   estDate?: string;
-  /** Percentage of the contract released at this phase, when one is tied to it. */
-  drawPercent?: number;
   /** Short status line pinned under the milestone. */
   note?: string;
 }
@@ -66,7 +64,13 @@ export interface Payment {
   milestone: string;
   amount: number;
   percent: number;
-  dueDate: string;
+  /**
+   * Set when the draw is actually invoiced. Draw events are inspections and
+   * approvals, so a new project has no date anyone can promise for them —
+   * seeding one made Billing tell the client nine payments were due on the
+   * estimated completion date.
+   */
+  dueDate?: string;
   status: PaymentStatus;
 }
 

@@ -55,6 +55,10 @@ export function subjectFor(address: string): string {
  * Written as an orientation, not a to-do list: at this point in a build most of
  * these are empty, and telling a client to go and look at nothing wastes the
  * goodwill of a first email.
+ *
+ * These four are self-explanatory and get one line each. Tickets does not —
+ * it is the one habit this email has to establish, so it is pulled out of the
+ * list entirely and given its own block below.
  */
 export const PORTAL_AREAS: { name: string; body: string }[] = [
   {
@@ -72,10 +76,6 @@ export const PORTAL_AREAS: { name: string; body: string }[] = [
   {
     name: "Billing",
     body: "Your draw schedule, and every invoice and receipt as it is raised.",
-  },
-  {
-    name: "Tickets",
-    body: "How you reach us — see below.",
   },
 ];
 
@@ -123,8 +123,10 @@ access to your Apex Homes portal.
 
 1. BOOK YOUR CONCEPTUAL DESIGN CALL
 
-This is where we turn your scope into drawings, so it is the one thing that
-holds everything else up. Allow ${CALL_DURATION}.
+This is your chance to meet the design team and walk through your whole
+project scope - what you want, what the site will allow, and what we are
+going to draw. Everything after this follows from it, so it is the one thing
+holding the schedule up. Allow ${CALL_DURATION}.
 
 REPLY TO THIS EMAIL with whichever of these suits you:
 
@@ -137,7 +139,28 @@ If none of them work, reply and say so — we will find another time.
 
 Everything about your build in one place.
 
-Choose your password here — the link works for ${SETUP_LINK_HOURS} hours:
+What you will find inside - it is early, so some of these fill up as we go:
+
+${areas}
+
+TICKETS - THIS IS HOW YOU REACH US
+
+Anything you need from us during the build goes here: a question about the
+schedule, something that does not look right on site, an invoice you do not
+recognise, a document you cannot find, or a change you are thinking about.
+
+You pick a category and tell us what is happening. It gets a number, a named
+owner and a status you can follow - and ${input.coordinatorName} replies to
+your own email inbox within 24-36 hours, so you are never sitting in the
+portal waiting for an answer.
+
+Why not just email? An email sits with one person and stops when that person
+is away. A ticket is assigned and tracked, so nothing quietly goes missing -
+and you can see where it stands without having to ask.
+
+YOUR SIGN-IN
+
+Choose your password here - the link works for ${SETUP_LINK_HOURS} hours:
 
 ${input.setupUrl}
 
@@ -146,14 +169,6 @@ ${input.setupUrl}
 
 If the link has expired by the time you get to it, just reply and we will
 send another.
-
-What you will find inside — it is early, so some of these fill up as we go:
-
-${areas}
-
-Anything you need from us goes through Tickets in the portal, so it gets
-assigned and tracked rather than lost in an inbox. ${input.coordinatorName}
-replies by email within 24-36 hours.
 
 
 YOUR COORDINATOR
@@ -288,8 +303,11 @@ ${sectionHeading("Step One", "Book your conceptual design call")}
 <tr>
   <td class="mobile-pad" style="padding:10px 40px 0 40px;">
     <p style="margin:0; font-family:${SERIF}; font-size:16px; line-height:1.65; color:#000000;">
-      This is where we turn your scope into drawings, so it is the one thing
-      holding everything else up. Allow ${CALL_DURATION}.
+      This is your chance to <strong>meet the design team and walk through
+      your whole project scope</strong> — what you want, what the site will
+      allow, and what we are going to draw. Everything after this follows from
+      it, so it is the one thing holding the schedule up. Allow
+      ${CALL_DURATION}.
     </p>
   </td>
 </tr>
@@ -321,9 +339,73 @@ ${sectionHeading("Step Two", "Your Apex Homes portal")}
   </td>
 </tr>
 
-<!-- Sign-in -->
+<!--
+  What is inside comes BEFORE how to get in. The reason to open the portal is
+  more persuasive than the mechanics of signing in, and the sign-in block reads
+  better as the last thing in the section — the step you take once you know why.
+-->
 <tr>
-  <td class="mobile-pad" style="padding:18px 40px 0 40px;">
+  <td class="mobile-pad" style="padding:22px 40px 0 40px;">
+    <p style="margin:0; font-family:${SERIF}; font-size:16px; line-height:1.65; color:#000000;">
+      <strong>What you will find inside.</strong> It is early days, so several of
+      these fill up as we go.
+    </p>
+  </td>
+</tr>
+
+<!-- Small by design: it is a glimpse, not the explanation. -->
+<tr>
+  <td class="mobile-pad" align="center" style="padding:16px 40px 0 40px;">
+    <img src="${PORTAL_URL}/email/portal-overview.png" width="360" alt="The portal, showing the build address, contract dates, progress, and the navigation down the left" style="display:block; width:100%; max-width:360px; height:auto; border:1px solid #E3E0D8;">
+  </td>
+</tr>
+
+<tr>
+  <td class="mobile-pad" style="padding:20px 40px 0 40px;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody>${areas}</tbody></table>
+  </td>
+</tr>
+
+<!--
+  Tickets gets the same treatment as the booking block because it is the other
+  thing this email has to land. Everything above is description; this is a
+  habit we are asking the client to form, and it only forms if they understand
+  why it is better for them than emailing one person.
+-->
+<tr>
+  <td class="mobile-pad" style="padding:20px 40px 0 40px;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#EEF2E9; border:1px solid #D6E0C2;">
+      <tbody><tr><td style="padding:20px 22px;">
+        <p style="margin:0; font-family:${SERIF}; font-size:17px; font-weight:600; line-height:1.4; color:#000000;">
+          Tickets — this is how you reach us
+        </p>
+        <p style="margin:12px 0 0 0; font-family:${SERIF}; font-size:15px; line-height:1.6; color:#000000;">
+          Anything you need from us during the build goes here: a question about
+          the schedule, something that does not look right on site, an invoice
+          you do not recognise, a document you cannot find, or a change you are
+          thinking about.
+        </p>
+        <p style="margin:12px 0 0 0; font-family:${SERIF}; font-size:15px; line-height:1.6; color:#000000;">
+          You pick a category and tell us what is happening. It gets a number, a
+          named owner and a status you can follow — and
+          <strong>${esc(input.coordinatorName)} replies to your own email
+          inbox</strong> within 24&ndash;36 hours, so you are never sitting in
+          the portal waiting for an answer.
+        </p>
+        <p style="margin:12px 0 0 0; font-family:${SERIF}; font-size:15px; line-height:1.6; color:#444444;">
+          <em>Why not just email?</em> An email sits with one person and stops
+          when that person is away. A ticket is assigned and tracked, so nothing
+          quietly goes missing — and you can see where it stands without having
+          to ask.
+        </p>
+      </td></tr></tbody>
+    </table>
+  </td>
+</tr>
+
+<!-- Sign-in, last: the step you take once you know why. -->
+<tr>
+  <td class="mobile-pad" style="padding:20px 40px 0 40px;">
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#FFFFFF; border:1px solid #E3E0D8;">
       <tbody><tr><td style="padding:20px 22px;">
         <p style="margin:0 0 14px 0; font-family:${SERIF}; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#666666;">Your sign-in</p>
@@ -357,34 +439,6 @@ ${sectionHeading("Step Two", "Your Apex Homes portal")}
         </p>
       </td></tr></tbody>
     </table>
-  </td>
-</tr>
-
-<!-- Screenshot -->
-<tr>
-  <td class="mobile-pad" style="padding:22px 40px 0 40px;">
-    <img src="${PORTAL_URL}/email/portal-overview.png" width="520" alt="The portal Overview page, showing the build address, contract dates, progress and the navigation down the left" style="display:block; width:100%; max-width:520px; height:auto; border:1px solid #E3E0D8;">
-  </td>
-</tr>
-
-<!-- Area guide -->
-<tr>
-  <td class="mobile-pad" style="padding:22px 40px 0 40px;">
-    <p style="margin:0 0 4px 0; font-family:${SERIF}; font-size:16px; line-height:1.65; color:#000000;">
-      <strong>What you will find inside.</strong> It is early days, so several of
-      these fill up as we go.
-    </p>
-    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="padding-top:12px;"><tbody>${areas}</tbody></table>
-  </td>
-</tr>
-
-<tr>
-  <td class="mobile-pad" style="padding:6px 40px 0 40px;">
-    <p style="margin:0; font-family:${SERIF}; font-size:16px; line-height:1.65; color:#000000;">
-      Anything you need from us goes through <strong>Tickets</strong> in the
-      portal, so it gets assigned and tracked rather than lost in an inbox.
-      ${esc(input.coordinatorName)} replies by email within 24&ndash;36 hours.
-    </p>
   </td>
 </tr>
 ${divider()}

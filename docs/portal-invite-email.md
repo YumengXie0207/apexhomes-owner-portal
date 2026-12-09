@@ -65,6 +65,25 @@ damages the domain's sending reputation.
 The split is deliberate: the parts that must be *right* are preset, the parts
 that must be *current* are typed.
 
+### The placeholders
+
+Every variable in the template, and nothing else. Anything not on this list is
+fixed copy and is identical in every send.
+
+| Token | Filled from | Appears |
+|---|---|---|
+| `{Property Address}` | Project record | Subject, opening line |
+| `{Client First Name}` | Project record | Greeting |
+| `{Client Email}` | Coordinator, prefilled from the client record | Sign-in block, and the To: address |
+| `{Option 1..5 — day, date, time}` | Coordinator, 3–5 of them | Step One |
+| `{Coordinator Name}` | Coordinator, defaults to whoever is signed in | Tickets block, Your coordinator |
+| `{Coordinator Email}` | Coordinator, defaults to whoever is signed in | Your coordinator, and the Reply-To header |
+| `{SETUP_LINK}` | Minted server-side on send | The "Choose your password" button |
+
+Review the template with the placeholders showing rather than a filled-in
+sample — with real names in place there is no way to tell fixed copy from a
+variable, which is exactly how a hardcoded name reaches a client.
+
 
 ## 4. The preset copy
 

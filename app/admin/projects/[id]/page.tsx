@@ -9,14 +9,14 @@ import { PortalAccessCard } from "@/components/portal-access-card";
 import { TicketQueue } from "@/components/ticket-queue";
 import { Icon } from "@/components/icons";
 import { getSessionUser } from "@/lib/auth";
-import { formatDate, money } from "@/lib/format";
+import { formatDate, formatDateOr, money } from "@/lib/format";
 import {
   getBilling,
   getDocs,
   getMilestones,
   getPayments,
   getProgress,
-  getProject,
+  getProjectById,
   getUserById,
 } from "@/lib/store";
 import type { DocStatus } from "@/lib/types";
@@ -38,18 +38,18 @@ export default function AdminProjectPage({
 }: {
   params: { id: string };
 }) {
-  const project = getProject();
-  if (params.id !== project.id) notFound();
+  const project = getProjectById(params.id);
+  if (!project) notFound();
 
   const user = getSessionUser()!;
   const customer = getUserById(project.customerId)!;
-  const milestones = getMilestones();
-  const billing = getBilling();
-  const progress = getProgress();
+  const milestones = getMilestones(project.id);
+  const billing = getBilling(project.id);
+  const progress = getProgress(project.id);
 
   // Draw number first, then milestone name, so the main contract and any
   // change orders interleave predictably.
-  const payments = getPayments().sort(
+  const payments = getPayments(project.id).sort(
     (a, b) => a.draw - b.draw || a.milestone.localeCompare(b.milestone),
   );
 
@@ -91,6 +91,10 @@ export default function AdminProjectPage({
         </div>
       </div>
 
+      <div className="mt-5">
+        <PortalAccessCard projectId={project.id} clientName={customer.name} />
+      </div>
+
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-5">
           <section className="card">
@@ -110,10 +114,12 @@ export default function AdminProjectPage({
                     </div>
                     <div className="text-[11.5px] text-ink-3">
                       {milestone.status === "COMPLETED"
-                        ? `Done ${formatDate(milestone.date!)}`
+                        ? `Done ${formatDateOr(milestone.date, "—")}`
                         : milestone.status === "IN_PROGRESS"
-                          ? `Started ${formatDate(milestone.date!)}`
-                          : `Est. ${formatDate(milestone.estDate!)}`}
+                          ? `Started ${formatDateOr(milestone.date, "—")}`
+                          : milestone.estDate
+                            ? `Est. ${formatDate(milestone.estDate)}`
+                            : "Not scheduled yet"}
                       {milestone.drawPercent
                         ? ` · draw ${milestone.drawPercent}%`
                         : ""}
@@ -155,10 +161,10 @@ export default function AdminProjectPage({
           <section className="card">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-display text-lg font-medium">Documents</h3>
-              <AddDocForm />
+              <AddDocForm projectId={project.id} />
             </div>
             <div className="space-y-1.5">
-              {getDocs().map((doc) => (
+              {getDocs(project.id).map((doc) => (
                 <div
                   key={doc.id}
                   className="flex items-center gap-3 rounded-xl border border-line bg-surface2/50 px-3.5 py-2.5"
@@ -183,8 +189,7 @@ export default function AdminProjectPage({
         </div>
 
         <div className="flex flex-col gap-5">
-          <PortalAccessCard projectId={project.id} clientName={customer.name} />
-          <TicketQueue customerName={customer.name} />
+          <TicketQueue projectId={project.id} customerName={customer.name} />
         </div>
       </div>
     </div>

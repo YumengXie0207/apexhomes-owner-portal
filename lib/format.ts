@@ -4,6 +4,16 @@
  * and can slip a day west of Greenwich).
  */
 
+/**
+ * A date that may not be set yet.
+ *
+ * Every phase of the seed project happens to carry a date, which is why the
+ * call sites used to assert one with `!`. A project opened today carries none
+ * at all, so the assertion was a crash waiting for the first new build.
+ */
+export const formatDateOr = (iso: string | undefined, fallback: string) =>
+  iso ? formatDate(iso) : fallback;
+
 function toLocalDate(iso: string): Date {
   const [datePart, timePart] = iso.split("T");
   const [y, m, d] = datePart.split("-").map(Number);

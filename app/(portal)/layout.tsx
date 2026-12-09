@@ -2,16 +2,20 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { Shell, type NavItem } from "@/components/shell";
 import { getSessionUser } from "@/lib/auth";
-import { getPendingCount, getUserById } from "@/lib/store";
-import { project } from "@/lib/mock-data";
+import { getPendingCount, getProjectForCustomer, getUserById } from "@/lib/store";
 
 export default function PortalLayout({ children }: { children: ReactNode }) {
   const user = getSessionUser();
   if (!user) redirect("/login");
   if (user.role !== "CUSTOMER") redirect("/admin");
+  // The real control. Hiding the portal in the UI would not be one.
+  if (user.mustChangePassword) redirect("/set-password");
+
+  const project = getProjectForCustomer(user.id);
+  if (!project) redirect("/login");
 
   const pm = getUserById(project.pmId);
-  const pending = getPendingCount();
+  const pending = getPendingCount(project.id);
 
   const nav: NavItem[] = [
     { href: "/dashboard", label: "Overview", icon: "dashboard", group: "Project" },

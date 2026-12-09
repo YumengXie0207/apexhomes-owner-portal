@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { getUserById } from "./store";
+import { redirect } from "next/navigation";
+import { getProjectForCustomer, getUserById } from "./store";
 import type { Role } from "./types";
 
 /**
@@ -40,6 +41,22 @@ export function getSessionUser() {
   const payload = decodeSession(cookies().get(SESSION_COOKIE)?.value);
   if (!payload) return null;
   return getUserById(payload.id) ?? null;
+}
+
+/**
+ * The signed-in customer's project. Portal pages only.
+ *
+ * Every scoped read needs a project id, and the portal has exactly one way to
+ * work out which: the customer who is signed in. Doing it here means no page
+ * can quietly read a different project's data.
+ */
+export function requirePortalProject() {
+  const user = getSessionUser();
+  if (!user) redirect("/login");
+  const project = getProjectForCustomer(user.id);
+  // A customer with no project has nothing to show and no safe default.
+  if (!project) redirect("/login");
+  return project;
 }
 
 /** Where a role lands after signing in. */

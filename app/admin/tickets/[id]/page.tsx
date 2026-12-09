@@ -9,7 +9,7 @@ import {
 import { formatDate, formatTime } from "@/lib/format";
 import {
   getAssignableUsers,
-  getProject,
+  getProjectById,
   getTicketById,
   getTicketUpdates,
   getUserById,
@@ -42,8 +42,10 @@ export default function AdminTicketPage({
   const ticket = getTicketById(params.id);
   if (!ticket) notFound();
 
-  const project = getProject();
-  const owner = getUserById(project.customerId);
+  // The ticket says which build it belongs to, so staff see the right owner
+  // even with several projects in the queue.
+  const project = getProjectById(ticket.projectId);
+  const owner = project ? getUserById(project.customerId) : undefined;
   const updates = getTicketUpdates(ticket.id);
   const staff = getAssignableUsers().map((u) => ({
     id: u.id,
@@ -69,7 +71,7 @@ export default function AdminTicketPage({
               {ticket.subject}
             </h1>
             <p className="mt-1.5 text-[13.5px] text-ink-2">
-              {owner?.name} · {project.address}
+              {owner?.name} · {project?.address ?? "—"}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

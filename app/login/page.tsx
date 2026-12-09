@@ -27,7 +27,12 @@ function LoginForm() {
       return;
     }
 
-    router.push(params.get("callbackUrl") ?? result.redirectTo ?? "/");
+    // A forced password change outranks whatever page they were heading for.
+    router.push(
+      result.mustSetPassword
+        ? "/set-password"
+        : (params.get("callbackUrl") ?? result.redirectTo ?? "/"),
+    );
     router.refresh();
   }
 

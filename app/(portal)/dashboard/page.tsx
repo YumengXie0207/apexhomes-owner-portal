@@ -13,18 +13,18 @@ import {
   getNextMilestone,
   getPhaseCounts,
   getProgress,
-  getProject,
   getUpdates,
 } from "@/lib/store";
+import { requirePortalProject } from "@/lib/auth";
 
 export default function DashboardPage() {
-  const project = getProject();
-  const milestones = getMilestones();
-  const current = getCurrentMilestone();
-  const next = getNextMilestone();
-  const progress = getProgress();
-  const phases = getPhaseCounts();
-  const updates = getUpdates();
+  const project = requirePortalProject();
+  const milestones = getMilestones(project.id);
+  const current = getCurrentMilestone(project.id);
+  const next = getNextMilestone(project.id);
+  const progress = getProgress(project.id);
+  const phases = getPhaseCounts(project.id);
+  const updates = getUpdates(project.id);
   const daysLeft = daysBetween(project.updatedAt, project.estCompletionAt);
 
   return (

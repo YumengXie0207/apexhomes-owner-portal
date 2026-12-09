@@ -30,7 +30,25 @@ export interface User {
   phone?: string;
   /** Password is stored in plain text on purpose: this is a mock, offline demo. */
   password: string;
+  /**
+   * Set when a coordinator sends the welcome email with a temporary password.
+   * The portal will not let the account go anywhere else until it is cleared,
+   * which is what makes the email's promise ("you will be asked to choose your
+   * own password") true rather than a suggestion.
+   */
+  mustChangePassword?: boolean;
 }
+
+/**
+ * A stored row, tagged with the project it belongs to.
+ *
+ * The tag lives here rather than on the interfaces themselves so the seed data
+ * in mock-data.ts stays as it was written — the store stamps every row as it
+ * loads it. Reads take a projectId and it is deliberately NOT optional: a
+ * default would mean a new project silently showing the seed project's
+ * milestones, which is the one failure that would look like it worked.
+ */
+export type Scoped<T> = T & { projectId: string };
 
 export interface Milestone {
   id: string;

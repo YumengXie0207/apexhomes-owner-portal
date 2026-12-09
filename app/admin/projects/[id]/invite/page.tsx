@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { InviteForm } from "@/components/invite-form";
 import { getSessionUser } from "@/lib/auth";
-import { getInvite, getProject, getUserById } from "@/lib/store";
+import { getInvite, getProjectById, getUserById } from "@/lib/store";
 
 export default function InvitePage({ params }: { params: { id: string } }) {
-  const project = getProject();
-  if (project.id !== params.id) notFound();
+  const project = getProjectById(params.id);
+  if (!project) notFound();
 
   const client = getUserById(project.customerId);
   const me = getSessionUser();
@@ -29,9 +29,9 @@ export default function InvitePage({ params }: { params: { id: string } }) {
           Welcome {client.name} to the portal
         </h1>
         <p className="mt-2 max-w-2xl text-[15px] text-ink-2">
-          Send this once the feasibility review has cleared and you are ready to
-          start design. It hands over the portal, their sign-in, and the times
-          you can run the kickoff.
+          Send this once site verification has cleared and you are ready to move
+          to conceptual design. It books the design call and hands over the
+          portal, in that order.
         </p>
       </div>
 
@@ -41,9 +41,6 @@ export default function InvitePage({ params }: { params: { id: string } }) {
         address={`${project.address}, ${project.city}`}
         alreadySent={Boolean(existing)}
         defaults={{
-          subject:
-            existing?.subject ??
-            "Your ApexHomes portal — and picking a design kickoff time",
           loginEmail: existing?.loginEmail ?? client.email,
           coordinatorName: existing?.coordinatorName ?? me.name,
           coordinatorEmail: existing?.coordinatorEmail ?? me.email,

@@ -5,13 +5,14 @@ import { useMemo, useState, useTransition, type FormEvent } from "react";
 import { Icon } from "@/components/icons";
 import { sendPortalInvite } from "@/app/actions";
 import {
-  FIRST_STEPS,
-  KICKOFF_DURATION,
+  CALL_DURATION,
   MAX_SLOTS,
   MIN_SLOTS,
+  PORTAL_AREAS,
   PORTAL_URL,
   SENDER,
   renderHtml,
+  subjectFor,
 } from "@/lib/invite";
 
 const INPUT =
@@ -41,14 +42,15 @@ export function InviteForm({
   clientName: string;
   address: string;
   defaults: {
-    subject: string;
     loginEmail: string;
     coordinatorName: string;
     coordinatorEmail: string;
   };
   alreadySent: boolean;
 }) {
-  const [subject, setSubject] = useState(defaults.subject);
+  // Preset: it has to carry both jobs of the email every time, so it is not
+  // something to re-decide per send.
+  const subject = subjectFor(address);
   const [loginEmail, setLoginEmail] = useState(defaults.loginEmail);
   const [loginPassword, setLoginPassword] = useState(generatePassword);
   const [coordinatorName, setCoordinatorName] = useState(
@@ -65,7 +67,6 @@ export function InviteForm({
 
   const filledSlots = slots.filter((s) => s.trim());
   const ready =
-    subject.trim() !== "" &&
     loginEmail.trim() !== "" &&
     loginPassword.trim() !== "" &&
     coordinatorName.trim() !== "" &&
@@ -75,7 +76,6 @@ export function InviteForm({
   const preview = useMemo(
     () =>
       renderHtml({
-        subject,
         clientName,
         address,
         loginEmail: loginEmail || "—",
@@ -87,7 +87,6 @@ export function InviteForm({
           : ["(add at least three times)"],
       }),
     [
-      subject,
       clientName,
       address,
       loginEmail,
@@ -149,15 +148,16 @@ export function InviteForm({
             Message
           </div>
 
-          <label className="mt-3.5 block">
-            <span className={LABEL}>Subject</span>
-            <input
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              className={INPUT}
-              required
-            />
-          </label>
+          <div className="mt-3.5 rounded-xl border border-line bg-surface2 px-4 py-3">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">
+              Subject
+            </div>
+            <div className="mt-1 text-[13.5px] text-ink">{subject}</div>
+            <div className="mt-2 text-[12px] text-ink-3">
+              Preset, built from the address — it has to carry both jobs of this
+              email every time.
+            </div>
+          </div>
 
           <div className="mt-4 rounded-xl border border-line bg-surface2 px-4 py-3">
             <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">
@@ -241,7 +241,7 @@ export function InviteForm({
         <section className="rounded-[22px] border border-line bg-surface p-6">
           <div className="flex items-baseline justify-between">
             <div className="text-[11px] uppercase tracking-[0.2em] text-ink-3">
-              Kickoff times
+              Design call times
             </div>
             <span className="text-[12px] text-ink-3">
               {filledSlots.length}/{MIN_SLOTS} minimum
@@ -249,7 +249,7 @@ export function InviteForm({
           </div>
           <p className="mt-1.5 text-[12.5px] text-ink-3">
             {MIN_SLOTS}–{MAX_SLOTS} options, written how the client should read
-            them. The meeting runs {KICKOFF_DURATION}.
+            them. The call runs {CALL_DURATION}.
           </p>
 
           <div className="mt-3.5 flex flex-col gap-2">
@@ -293,16 +293,17 @@ export function InviteForm({
             Preset — not editable
           </div>
           <p className="mt-2 text-[13px] text-ink-2">
-            The portal walkthrough is the same for every client, so it reads the
-            same way every time and only has to be got right once.
+            The subject, the opening, and the tour of the portal below are the
+            same for every client — written as an orientation, not a to-do list,
+            since most of these areas are still empty this early.
           </p>
           <ul className="mt-3 flex flex-col gap-2">
-            {FIRST_STEPS.map((step) => (
-              <li key={step.title} className="flex gap-2.5">
+            {PORTAL_AREAS.map((area) => (
+              <li key={area.name} className="flex gap-2.5">
                 <Icon.check className="mt-0.5 h-4 w-4 flex-none text-gold" />
                 <span className="text-[13px] text-ink-2">
-                  <b className="font-semibold text-ink">{step.title}</b> —{" "}
-                  {step.body}
+                  <b className="font-semibold text-ink">{area.name}</b> —{" "}
+                  {area.body}
                 </span>
               </li>
             ))}
@@ -338,7 +339,7 @@ export function InviteForm({
           )}
           {!ready && (
             <span className="text-[12.5px] text-ink-3">
-              Fill every field and at least {MIN_SLOTS} times.
+              Fill every field and at least {MIN_SLOTS} call times.
             </span>
           )}
         </div>

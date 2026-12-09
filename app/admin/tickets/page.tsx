@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { formatDate } from "@/lib/format";
-import { getTicketCounts, getTickets, getUserById } from "@/lib/store";
+import { getAllTickets, getTicketCounts, getUserById } from "@/lib/store";
 import {
   CATEGORY_LABEL,
   STAGE_LABEL,
@@ -31,7 +31,7 @@ export default function AdminTicketsPage({
         : "open";
 
   const counts = getTicketCounts();
-  const all = getTickets();
+  const all = getAllTickets();
   const unassigned = all.filter((t) => isOpen(t.status) && !t.assigneeId).length;
 
   const tickets = all.filter((t) =>

@@ -4,10 +4,10 @@ import {
   getAwaitingApproval,
   getBilling,
   getPayments,
-  getProject,
   getScheduleTotals,
   getSchedules,
 } from "@/lib/store";
+import { requirePortalProject } from "@/lib/auth";
 import type { Payment, PaymentStatus } from "@/lib/types";
 
 const STATUS_LABEL: Record<PaymentStatus, string> = {
@@ -23,10 +23,10 @@ const STATUS_BADGE: Record<PaymentStatus, string> = {
 };
 
 export default function PaymentsPage() {
-  const project = getProject();
-  const schedules = getSchedules();
-  const billing = getBilling();
-  const awaiting = getAwaitingApproval();
+  const project = requirePortalProject();
+  const schedules = getSchedules(project.id);
+  const billing = getBilling(project.id);
+  const awaiting = getAwaitingApproval(project.id);
 
   return (
     <div className="py-6">
@@ -102,7 +102,7 @@ export default function PaymentsPage() {
       </div>
 
       {schedules.map((schedule) => {
-        const totals = getScheduleTotals(schedule.id);
+        const totals = getScheduleTotals(project.id, schedule.id);
         return (
           <section key={schedule.id} className="mt-7">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">

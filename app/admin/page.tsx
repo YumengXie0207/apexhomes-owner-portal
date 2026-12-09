@@ -1,36 +1,36 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { formatDate, money } from "@/lib/format";
+import { NewProjectForm } from "@/components/new-project-form";
 import {
+  getInvite,
   getProgress,
-  getProject,
+  getProjects,
   getTicketCounts,
   getUserById,
 } from "@/lib/store";
 
 export default function AdminProjectsPage() {
-  const project = getProject();
-  const customer = getUserById(project.customerId);
-  const progress = getProgress();
   const tickets = getTicketCounts();
 
-  // One demo build, but the tiles are written as aggregates so adding more
-  // projects to the mock data keeps them correct.
-  const projects = [project];
+  const projects = getProjects();
   const activeCount = projects.filter((p) => p.active).length;
   const contractValue = projects.reduce((sum, p) => sum + p.contractValue, 0);
 
   return (
     <div className="py-2">
-      <div className="stagger">
-        <p className="eyebrow">Staff Console</p>
-        <h1 className="font-display text-3xl font-medium sm:text-[34px]">
-          All projects
-        </h1>
-        <p className="mt-1.5 max-w-xl text-ink-2">
-          Manage milestones, payments, documents and owner tickets across every
-          ApexHomes build.
-        </p>
+      <div className="stagger flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="eyebrow">Staff Console</p>
+          <h1 className="font-display text-3xl font-medium sm:text-[34px]">
+            All projects
+          </h1>
+          <p className="mt-1.5 max-w-xl text-ink-2">
+            Manage milestones, payments, documents and owner tickets across every
+            ApexHomes build.
+          </p>
+        </div>
+        <NewProjectForm />
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -41,7 +41,11 @@ export default function AdminProjectsPage() {
       </div>
 
       <div className="mt-6 space-y-3">
-        {projects.map((item) => (
+        {projects.map((item) => {
+          const customer = getUserById(item.customerId);
+          const progress = getProgress(item.id);
+          const invited = Boolean(getInvite(item.id));
+          return (
           <Link
             key={item.id}
             href={`/admin/projects/${item.id}`}
@@ -53,6 +57,11 @@ export default function AdminProjectsPage() {
                 {item.active && (
                   <span className="badge bg-good/[0.13] text-good border-good/30">
                     Active
+                  </span>
+                )}
+                {!invited && (
+                  <span className="badge border-gold/40 bg-gold/[0.08] text-gold-deep">
+                    Portal not sent
                   </span>
                 )}
               </div>
@@ -93,7 +102,8 @@ export default function AdminProjectsPage() {
               <Icon.arrow className="hidden h-5 w-5 text-ink-3 transition group-hover:translate-x-1 group-hover:text-gold sm:block" />
             </div>
           </Link>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

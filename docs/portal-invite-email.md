@@ -10,25 +10,25 @@
 ## 1. Where this sits in the flow
 
 ```
-Contract signed  →  Feasibility review  →  ★ Welcome email  →  Design kickoff
+Contract signed  →  Site verification  →  ★ Welcome email  →  Design design call
                     (report run, build
                      confirmed compliant)
 ```
 
 A client's portal account exists from the moment the contract is signed. They
-are **not told about it** until the feasibility review clears — if the build
+are **not told about it** until the site verification clears — if the build
 turns out not to be viable, nobody has been handed a portal for a project that
 is not going ahead.
 
 **The coordinator decides when to send.** There is no automatic trigger, and
-should not be: "feasibility cleared" is a human judgement made from a report,
+should not be: "site verification is complete" is a human judgement made from a report,
 not a database state the portal can observe.
 
 This email does three jobs at once, which is why it is one email and not three:
 
 1. Hands over the portal and explains what it is for
 2. Gives the client their sign-in
-3. Gets the design kickoff booked
+3. Gets the conceptual design call booked
 
 ---
 
@@ -52,91 +52,76 @@ damages the domain's sending reputation.
 
 ## 3. What is preset and what is typed
 
-| Field | Source | Notes |
+| Field | Source | Why |
 |---|---|---|
-| Subject | **Coordinator** | Pre-filled with a sensible default, editable |
-| Client's first name | System | From the project record |
-| Property address | System | From the project record |
-| Portal walkthrough prose | **Preset** | Identical for every client — §4 |
-| Sign-in email | **Coordinator** | Pre-filled from the client's account |
-| Temporary password | **Coordinator** | Generator provided — §7 |
-| Coordinator name & email | **Coordinator** | Pre-filled from their own account |
-| Kickoff times (3–5) | **Coordinator** | Free text, written as the client should read them |
+| Subject | **Preset**, built from the address | It has to carry both jobs of the email every time. A line retyped per send is a line that eventually only mentions one of them. |
+| Opening | **Preset** | Names the two jobs in the first three sentences. |
+| Call times | Coordinator, 3–5 | Free text, not a date picker: real availability is written with qualifiers ("Tue 10am, or 2pm if that is easier") that a picker cannot express. |
+| Client email | Coordinator, prefilled | Prefilled from the project's client record. |
+| Temporary password | Coordinator, generated | Generator avoids `l/1/O/0` and groups in fours so it can be read aloud over the phone. |
+| Coordinator name + email | Coordinator, prefilled | Defaults to whoever is signed in. Becomes the `Reply-To`. |
+| Portal tour | **Preset** | See §4. |
 
-The walkthrough is preset deliberately: it is the part that has to be *right*,
-not the part that has to be *personal*. Getting it right once beats every
-coordinator rewriting it.
+The split is deliberate: the parts that must be *right* are preset, the parts
+that must be *current* are typed.
 
-Kickoff times are free text rather than a date picker, because they are often
-qualified in ways a picker cannot express — "Tue 16 Dec, 10:00 AM PT (or 2pm if
-that is easier)". If this turns out to generate scheduling errors, a picker that
-emits formatted strings is the fix.
-
----
 
 ## 4. The preset copy
 
-Rendered by `lib/invite.ts`. Both an HTML and a plain-text version are produced
-from the same inputs; every client gets both, and their mail client picks.
+### Order: the call comes first
 
-> **Hi {first name},**
->
-> Your feasibility review is complete and your ADU at **{address}** is cleared
-> to proceed. We are ready to start design.
->
-> Two things to get you going.
->
-> ---
->
-> **STEP ONE — Your Owner Portal**
->
-> Everything about your build in one place: your milestones and dates, every
-> document and permit, your payment schedule, and anything you raise with us.
->
-> > **Sign in**
-> > Address · {portal URL}
-> > Email · {login email}
-> > Password · {temporary password}
-> >
-> > Please change your password after signing in for the first time, under
-> > **Account Settings**.
->
-> **Worth doing first**
->
-> - **Open Documents** — Your contract and signed plans are already filed there.
-> - **Open Milestones** — Your full schedule, from design through to handoff.
-> - **Note how to reach us** — Anything you need from us goes through Tickets in
->   the portal, so it gets assigned and tracked. Your coordinator replies by
->   email within 24–36 hours.
->
-> ---
->
-> **STEP TWO — Your design kickoff**
->
-> This is where we turn your scope into drawings. Allow about 90 minutes.
-> Reply to this email with whichever of these suits you.
->
-> - {slot 1}
-> - {slot 2}
-> - {slot 3}
->
-> If none of them work, say so and we will find another time.
->
-> ---
->
-> **Your coordinator**
->
-> **{coordinator name}** is your point of contact from here.
-> {coordinator email}
->
-> Replying to this email reaches them directly.
+The email is laid out as **Step One — book your conceptual design call**, then
+**Step Two — your Apex Homes portal**.
 
-The third bullet is doing real work: it sets the expectation that **Tickets is
-the channel and email is the reply**, which is the model `docs/tickets-prd.md`
-depends on. If that line is cut, clients will default to emailing the
-coordinator for everything and tickets will stay empty.
+The call is the thing with a deadline and the thing that holds up design. The
+portal can be explored any time. Putting the portal first would bury the only
+request the email actually makes under a block of credentials and an
+orientation the client does not need yet.
 
----
+The booking block says, in bold, **reply to this email** — and the `Reply-To`
+header is the coordinator, so that works. It also offers an out: *if none of
+them work, reply and say so.* Without that line, a client with no matching slot
+has no scripted next move and tends to do nothing.
+
+### The portal tour is an orientation, not a to-do list
+
+An earlier draft listed three things to go and do, under the heading "Worth
+doing first". That was wrong for this moment in the build. Site verification
+has just cleared; Documents holds a contract, Milestones holds an unscheduled
+phase list, and Billing and Tickets are empty. Sending someone to look at
+nothing spends the goodwill of a first email.
+
+So it is a **screenshot of the portal plus a list of what each area is for**,
+written in the future tense where the area is still empty:
+
+- Overview — where your build stands at a glance
+- Milestones — every phase, with dates as they are set
+- Documents — your contract today; drawings and permits as they are issued
+- Billing — your draw schedule, and every invoice as it is raised
+- Tickets — how you reach us
+
+The list lives in `PORTAL_AREAS` in `lib/invite.ts`.
+
+**The explanation is HTML text, not part of the screenshot.** Gmail and Outlook
+block remote images by default for unknown senders. If the only copy of the
+guide were inside the image, a blocked image would delete the entire section.
+The screenshot is decoration that helps; the text is what carries it.
+
+The screenshot is served from the portal itself at `/email/portal-overview.png`
+(67 KB, palette-quantised PNG — flat UI compresses better that way than JPEG,
+and JPEG softens small text). Move it to the WordPress uploads folder alongside
+the other email assets if you would rather keep all of them in one place.
+
+### One line to leave alone
+
+> Anything you need from us goes through **Tickets** in the portal, so it gets
+> assigned and tracked rather than lost in an inbox. [Coordinator] replies by
+> email within 24–36 hours.
+
+This sentence is load-bearing for the whole ticket model (`docs/tickets-prd.md`).
+Delete it as wordy and clients will default to emailing the coordinator
+directly, and the ticket queue will quietly empty.
+
 
 ## 5. The trigger
 
@@ -151,7 +136,7 @@ The card is the gate, and shows one of two states:
 | **Active** | Who it went to, when, by whom, how many slots were offered, and the reply address → **Send again** |
 
 This lives on the project page rather than a separate "Emails" section because
-that is where the coordinator already is when they finish the feasibility
+that is where the coordinator already is when they finish the site
 review. A separate section is one more thing to remember to visit.
 
 The compose screen (`/admin/projects/[id]/invite`) carries the form on the left
@@ -229,56 +214,47 @@ having even when the sending is manual. Copy the preview, paste, send.
 
 ---
 
-## 7. The password, and the better pattern
+## 7. The password
 
-**The email currently carries a temporary password in plain text. This is worth
-changing before real clients receive it.**
+The email carries a temporary password in plain text. That is a real weakness:
+email is stored unencrypted on several machines you do not control, and it is
+the single most common way credentials leak.
 
-Why it is a problem:
+**What is built now reduces the exposure rather than removing it.** The portal
+forces a password change on first sign-in:
 
-- Email is not encrypted end to end, and passes through servers you do not own
-- It sits in the client's inbox indefinitely, and in any backup of it
-- A client's email being compromised two years from now compromises their portal
-- It teaches clients that credentials arriving by email are normal, which is
-  precisely the habit phishing relies on
+- `User.mustChangePassword` is set when the coordinator sends the email.
+- The portal layout redirects to `/set-password` while the flag is set — a
+  server-side guard, so a hand-typed `/dashboard` does not get past it.
+- `setOwnPassword` in `lib/store.ts` refuses a password under 8 characters, and
+  refuses the temporary one unchanged.
 
-### The alternative
+So the emailed password is a single-use handover rather than a standing
+credential. It is still in the mailbox afterwards, though.
 
-Send a **single-use set-password link** instead:
+### The fix, if you want it
 
-1. On send, generate a signed token tied to the user id, expiring in 7 days
-2. The email carries `{PORTAL_URL}/set-password?token=…` and a button, not a
-   password
-3. The client sets their own password; the token is consumed
-4. Expired or already-used links offer "send me a new one"
+Send a **single-use link** instead of a password:
 
-**What changes:** the password field and its generator come out of the compose
-form, one route goes in, and the sign-in block of the template swaps a password
-line for a button. The coordinator's job gets *shorter* — one less field — and
-nothing else in §5 moves.
+1. Drop the password field from the compose form — one fewer thing to type.
+2. Store a random token with an expiry (24 hours is normal) against the project.
+3. The email carries a button, not a credential.
+4. `/set-password?token=…` consumes the token and signs them in.
 
-**What it also fixes:** the stored `PortalInvite.loginPassword`. Right now the
-record keeps the password so the card can show what was sent; with a link there
-is nothing sensitive to keep.
+`PortalInvite` would then stop holding `loginPassword`, which is worth having on
+its own: a store of plain-text passwords is a liability even in a prototype.
 
-Until that is built, the mitigation is what the template already does: ask the
-client to change the password on first sign-in, and generate one that is random
-rather than patterned.
-
----
 
 ## 8. Not built yet
 
-| Gap | Note |
-|---|---|
-| **Actual sending** | §6 |
-| **Account provisioning** | The portal has no real auth — accounts are seed data. Production needs a real "create account at contract signature" step for this flow to be meaningful |
-| **Set-password link** | §7 |
-| **Delivery tracking** | No record of bounce, delivery or open. Resend webhooks would give the card a "delivered" state, which is the difference between "we sent it" and "they got it" |
-| **Slot booking** | Clients reply in prose and a human reads it. A booking link is the obvious upgrade, and the obvious scope creep |
-| **Reminders** | Nothing chases a client who never signs in |
+- **Nothing is actually sent.** `sendPortalInvite` records the invite and sets
+  the client's credentials. Wiring Resend is the one call in §6.
+- **No delivery state.** Sent, bounced, opened — the card shows only that the
+  coordinator pressed the button.
+- **No audit trail beyond one row.** Re-sending replaces the record rather than
+  appending, so the card shows the latest send and nothing before it.
+- **No reminder** when a client does not reply to the booking request.
 
----
 
 ## 9. Open questions
 

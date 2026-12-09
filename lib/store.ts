@@ -3,15 +3,21 @@ import type {
   Doc,
   DocStatus,
   Message,
+  Milestone,
   MilestoneStatus,
+  Payment,
   PaymentStatus,
   PortalInvite,
+  Project,
   Role,
+  Schedule,
+  Scoped,
   Ticket,
   TicketCategory,
   TicketUpdate,
   TicketPriority,
   TicketStatus,
+  Update,
 } from "./types";
 import { stageForMilestone } from "./tickets";
 
@@ -27,33 +33,41 @@ import { stageForMilestone } from "./tickets";
 
 type Store = {
   users: typeof seed.users;
-  project: typeof seed.project;
-  milestones: typeof seed.milestones;
-  updates: typeof seed.updates;
-  schedules: typeof seed.schedules;
-  payments: typeof seed.payments;
-  docs: Doc[];
+  projects: Project[];
+  milestones: Scoped<Milestone>[];
+  updates: Scoped<Update>[];
+  schedules: Scoped<Schedule>[];
+  payments: Scoped<Payment>[];
+  docs: Scoped<Doc>[];
   messages: Message[];
-  tickets: Ticket[];
+  tickets: Scoped<Ticket>[];
   ticketUpdates: TicketUpdate[];
   invites: PortalInvite[];
+  /**
+   * Floorplans, referrals and owner details hang off the customer rather than
+   * the project, and the demo has one customer, so they stay unscoped. Worth
+   * revisiting the day a client has two builds.
+   */
   floorplans: typeof seed.floorplans;
   referrals: typeof seed.referrals;
   ownerInfo: typeof seed.ownerInfo;
 };
 
 function createStore(): Store {
+  const tag = <T,>(rows: T[]): Scoped<T>[] =>
+    rows.map((row) => ({ ...row, projectId: seed.project.id }));
+
   // Deep-copy so a mutation never writes back into the seed module.
   return structuredClone({
     users: seed.users,
-    project: seed.project,
-    milestones: seed.milestones,
-    updates: seed.updates,
-    schedules: seed.schedules,
-    payments: seed.payments,
-    docs: seed.docs,
+    projects: [seed.project],
+    milestones: tag(seed.milestones),
+    updates: tag(seed.updates),
+    schedules: tag(seed.schedules),
+    payments: tag(seed.payments),
+    docs: tag(seed.docs),
     messages: seed.messages,
-    tickets: seed.tickets,
+    tickets: tag(seed.tickets),
     ticketUpdates: seed.ticketUpdates,
     invites: [],
     floorplans: seed.floorplans,
@@ -79,35 +93,50 @@ export function getUserById(id: string) {
   return db.users.find((u) => u.id === id);
 }
 
-export const getProject = () => db.project;
+export const getProjects = () => db.projects;
 
-export const getMilestones = () =>
-  [...db.milestones].sort((a, b) => a.order - b.order);
+export const getProjectById = (id: string) =>
+  db.projects.find((p) => p.id === id);
 
-export const getCurrentMilestone = () =>
-  getMilestones().find((m) => m.status === "IN_PROGRESS");
+/** Each project has exactly one customer, so this is how the portal resolves. */
+export const getProjectForCustomer = (customerId: string) =>
+  db.projects.find((p) => p.customerId === customerId);
 
-export function getNextMilestone() {
-  const list = getMilestones();
+export const getMilestones = (projectId: string) =>
+  db.milestones
+    .filter((m) => m.projectId === projectId)
+    .sort((a, b) => a.order - b.order);
+
+export const getCurrentMilestone = (projectId: string) =>
+  getMilestones(projectId).find((m) => m.status === "IN_PROGRESS");
+
+export function getNextMilestone(projectId: string) {
+  const list = getMilestones(projectId);
   const current = list.findIndex((m) => m.status === "IN_PROGRESS");
   return current >= 0 ? list[current + 1] : list.find((m) => m.status === "UPCOMING");
 }
 
-export const getUpdates = () =>
-  [...db.updates].sort((a, b) => b.date.localeCompare(a.date));
+export const getUpdates = (projectId: string) =>
+  db.updates
+    .filter((u) => u.projectId === projectId)
+    .sort((a, b) => b.date.localeCompare(a.date));
 
-export const getSchedules = () => db.schedules;
+export const getSchedules = (projectId: string) =>
+  db.schedules.filter((s) => s.projectId === projectId);
 
-export const getPayments = (scheduleId?: string) =>
+export const getPayments = (projectId: string, scheduleId?: string) =>
   db.payments
+    .filter((p) => p.projectId === projectId)
     .filter((p) => !scheduleId || p.scheduleId === scheduleId)
     .sort((a, b) => a.draw - b.draw);
 
-export const getDocs = () =>
-  [...db.docs].sort((a, b) => b.date.localeCompare(a.date));
+export const getDocs = (projectId: string) =>
+  db.docs
+    .filter((d) => d.projectId === projectId)
+    .sort((a, b) => b.date.localeCompare(a.date));
 
-export const getDocsByCategory = (category: Doc["category"]) =>
-  getDocs().filter((d) => d.category === category);
+export const getDocsByCategory = (projectId: string, category: Doc["category"]) =>
+  getDocs(projectId).filter((d) => d.category === category);
 
 export const getMessages = () =>
   [...db.messages].sort((a, b) => a.at.localeCompare(b.at));
@@ -125,24 +154,25 @@ export const getOwnerInfo = () => db.ownerInfo;
  * Overall completion. A phase in progress counts as half done, which is how the
  * original reaches 47% from 7 complete + 1 running out of 16.
  */
-export function getProgress(): number {
-  const list = getMilestones();
+export function getProgress(projectId: string): number {
+  const list = getMilestones(projectId);
+  if (list.length === 0) return 0;
   const done = list.filter((m) => m.status === "COMPLETED").length;
   const running = list.filter((m) => m.status === "IN_PROGRESS").length;
   return Math.round(((done + running * 0.5) / list.length) * 100);
 }
 
-export function getPhaseCounts() {
-  const list = getMilestones();
+export function getPhaseCounts(projectId: string) {
+  const list = getMilestones(projectId);
   return {
     done: list.filter((m) => m.status === "COMPLETED").length,
     total: list.length,
   };
 }
 
-export function getBilling() {
-  const payments = db.payments;
-  const total = db.schedules.reduce((sum, s) => sum + s.total, 0);
+export function getBilling(projectId: string) {
+  const payments = getPayments(projectId);
+  const total = getSchedules(projectId).reduce((sum, s) => sum + s.total, 0);
   const paid = payments
     .filter((p) => p.status === "PAID")
     .reduce((sum, p) => sum + p.amount, 0);
@@ -150,12 +180,13 @@ export function getBilling() {
     total,
     paid,
     remaining: total - paid,
-    percent: Math.round((paid / total) * 100),
+    // A project with no draw schedule yet would divide by zero.
+    percent: total === 0 ? 0 : Math.round((paid / total) * 100),
   };
 }
 
-export function getScheduleTotals(scheduleId: string) {
-  const rows = getPayments(scheduleId);
+export function getScheduleTotals(projectId: string, scheduleId: string) {
+  const rows = getPayments(projectId, scheduleId);
   const schedule = db.schedules.find((s) => s.id === scheduleId)!;
   return {
     paid: rows
@@ -166,9 +197,9 @@ export function getScheduleTotals(scheduleId: string) {
 }
 
 /** The draw the customer has submitted and is waiting on the PM to confirm. */
-export function getAwaitingApproval() {
-  const order = db.schedules.map((s) => s.id);
-  return db.payments
+export function getAwaitingApproval(projectId: string) {
+  const order = getSchedules(projectId).map((s) => s.id);
+  return getPayments(projectId)
     .filter((p) => p.status === "PENDING_APPROVAL")
     .sort(
       (a, b) =>
@@ -190,10 +221,10 @@ export type PendingAction = {
  * What the customer still owes us: documents they need to upload, plus the next
  * draw that is not already submitted.
  */
-export function getPendingActions(): PendingAction[] {
+export function getPendingActions(projectId: string): PendingAction[] {
   const actions: PendingAction[] = [];
 
-  for (const doc of getDocs().filter(
+  for (const doc of getDocs(projectId).filter(
     (d) => d.status === "PENDING" && d.category === "OWNER",
   )) {
     actions.push({
@@ -206,7 +237,7 @@ export function getPendingActions(): PendingAction[] {
     });
   }
 
-  const next = db.payments
+  const next = getPayments(projectId)
     .filter((p) => p.status === "UPCOMING")
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
 
@@ -225,7 +256,8 @@ export function getPendingActions(): PendingAction[] {
   return actions;
 }
 
-export const getPendingCount = () => getPendingActions().length;
+export const getPendingCount = (projectId: string) =>
+  getPendingActions(projectId).length;
 
 export function getReferralStats() {
   const list = db.referrals;
@@ -261,12 +293,14 @@ export function updatePaymentStatus(id: string, status: PaymentStatus) {
 }
 
 export function addDoc(input: {
+  projectId: string;
   name: string;
   milestone?: string;
   status: DocStatus;
 }) {
-  const doc: Doc = {
+  const doc: Scoped<Doc> = {
     id: `doc-${Date.now()}`,
+    projectId: input.projectId,
     name: input.name,
     date: new Date().toISOString().slice(0, 10),
     by: "Marcus Rivera",
@@ -306,7 +340,13 @@ export function addReferral(friendName: string, email: string) {
 /* ---------------------------------------------------------------- tickets */
 
 /** Newest first — the list reads as a history, so recent work is on top. */
-export const getTickets = () =>
+export const getTickets = (projectId: string) =>
+  db.tickets
+    .filter((t) => t.projectId === projectId)
+    .sort((a, b) => b.raisedAt.localeCompare(a.raisedAt));
+
+/** The staff queue, which spans every project by design. */
+export const getAllTickets = () =>
   [...db.tickets].sort((a, b) => b.raisedAt.localeCompare(a.raisedAt));
 
 export const getTicketById = (id: string) =>
@@ -317,8 +357,8 @@ export const getTicketUpdates = (ticketId: string) =>
     .filter((u) => u.ticketId === ticketId)
     .sort((a, b) => a.at.localeCompare(b.at));
 
-export function getTicketCounts() {
-  const all = db.tickets;
+export function getTicketCounts(projectId?: string) {
+  const all = projectId ? getTickets(projectId) : db.tickets;
   return {
     total: all.length,
     submitted: all.filter((t) => t.status === "SUBMITTED").length,
@@ -331,6 +371,7 @@ export function getTicketCounts() {
 }
 
 export function createTicket(input: {
+  projectId: string;
   subject: string;
   details: string;
   category: TicketCategory;
@@ -340,11 +381,13 @@ export function createTicket(input: {
 }): Ticket {
   // The stage is derived, never submitted: it comes from whatever milestone is
   // running right now, and is then frozen on the ticket.
-  const milestone = getCurrentMilestone() ?? getNextMilestone();
+  const milestone =
+    getCurrentMilestone(input.projectId) ?? getNextMilestone(input.projectId);
   const next = db.tickets.reduce((max, t) => Math.max(max, t.number), 100) + 1;
 
-  const ticket: Ticket = {
+  const ticket: Scoped<Ticket> = {
     id: `tkt-${next}`,
+    projectId: input.projectId,
     number: next,
     subject: input.subject,
     details: input.details,
@@ -399,6 +442,28 @@ export function escalateTicket(id: string) {
 }
 
 /** Everyone who can own a ticket: project managers and admins. */
+/**
+ * Clears the temporary password the welcome email carried.
+ *
+ * Returns an error string rather than throwing so the form can show it inline.
+ */
+export function setOwnPassword(
+  userId: string,
+  password: string,
+): { error?: string } {
+  const user = db.users.find((u) => u.id === userId);
+  if (!user) return { error: "That account no longer exists." };
+  if (password.length < 8) {
+    return { error: "Use at least 8 characters." };
+  }
+  if (password === user.password) {
+    return { error: "Choose something other than the temporary password." };
+  }
+  user.password = password;
+  user.mustChangePassword = false;
+  return {};
+}
+
 export const getAssignableUsers = () => db.users.filter((u) => isStaff(u.role));
 
 /** Pass undefined to put a ticket back in the unassigned pile. */
@@ -447,8 +512,144 @@ export function recordInvite(input: {
     slots: input.slots.filter((s) => s.trim()),
     sentAt: new Date().toISOString().slice(0, 19),
   };
+  // Sending is what makes the credentials real. Up to this point the client
+  // has an account nobody has told them about, so the temporary password only
+  // starts working at the moment it is put in front of them — and it lands
+  // them on the change-password screen rather than the dashboard.
+  const project = db.projects.find((p) => p.id === input.projectId);
+  const client = db.users.find((u) => u.id === project?.customerId);
+  if (client) {
+    client.email = input.loginEmail;
+    client.password = input.loginPassword;
+    client.mustChangePassword = true;
+  }
+
   // One per project: re-sending replaces the record rather than stacking.
   db.invites = db.invites.filter((i) => i.projectId !== input.projectId);
   db.invites.push(invite);
   return invite;
+}
+
+/* --------------------------------------------------------------- projects */
+
+/**
+ * The phase list every ApexHomes ADU runs through.
+ *
+ * Taken from the seed project because the process is the same build to build —
+ * only the dates differ. A new project gets the whole list as UPCOMING, which
+ * is also what lets a ticket raised on day one derive a sensible build stage.
+ */
+function milestoneTemplate() {
+  return [...seed.milestones]
+    .sort((a, b) => a.order - b.order)
+    .map((m) => ({
+      order: m.order,
+      name: m.name,
+      description: m.description,
+      drawPercent: m.drawPercent,
+    }));
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .split("-")
+    .slice(0, 3)
+    .join("-");
+}
+
+export function createProject(input: {
+  address: string;
+  city: string;
+  state: string;
+  zip: string;
+  spec: string;
+  contractValue: number;
+  contractSignedAt: string;
+  estCompletionAt: string;
+  clientName: string;
+  clientEmail: string;
+  pmId: string;
+}): Project {
+  const stamp = Date.now();
+  let id = `proj-${slugify(input.address)}`;
+  if (db.projects.some((p) => p.id === id)) id = `${id}-${stamp}`;
+
+  // The client's account exists from the moment the contract is signed, but
+  // nobody has told them about it yet: the welcome email is what sets a
+  // password they can actually use. Until then this one is unusable on
+  // purpose rather than guessable.
+  const customerId = `user-${stamp}`;
+  db.users.push({
+    id: customerId,
+    name: input.clientName,
+    email: input.clientEmail,
+    role: "CUSTOMER",
+    password: `unset-${Math.random().toString(36).slice(2)}`,
+  });
+
+  const project: Project = {
+    id,
+    address: input.address,
+    city: input.city,
+    state: input.state,
+    zip: input.zip,
+    spec: input.spec,
+    scopeTitle: input.spec,
+    scope: [],
+    scopeNote: "",
+    basePlanImage: seed.project.basePlanImage,
+    contractValue: input.contractValue,
+    contractSignedAt: input.contractSignedAt,
+    estCompletionAt: input.estCompletionAt,
+    updatedAt: new Date().toISOString().slice(0, 10),
+    active: true,
+    customerId,
+    pmId: input.pmId,
+  };
+  db.projects.push(project);
+
+  const template = milestoneTemplate();
+  for (const row of template) {
+    db.milestones.push({
+      id: `ms-${stamp}-${row.order}`,
+      projectId: id,
+      order: row.order,
+      name: row.name,
+      description: row.description,
+      status: "UPCOMING",
+      drawPercent: row.drawPercent,
+    });
+  }
+
+  // Main contract draw schedule, built from the phases that release money.
+  const scheduleId = `sch-${stamp}`;
+  db.schedules.push({
+    id: scheduleId,
+    projectId: id,
+    kind: "MAIN",
+    name: "Main Contract",
+    total: input.contractValue,
+  });
+
+  let draw = 0;
+  for (const row of template) {
+    if (!row.drawPercent) continue;
+    draw += 1;
+    db.payments.push({
+      id: `pay-${stamp}-${draw}`,
+      projectId: id,
+      scheduleId,
+      draw,
+      milestone: row.name,
+      amount: Math.round((input.contractValue * row.drawPercent) / 100),
+      percent: row.drawPercent,
+      dueDate: input.estCompletionAt,
+      status: "UPCOMING",
+    });
+  }
+
+  return project;
 }

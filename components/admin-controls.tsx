@@ -119,7 +119,7 @@ export function PaymentControl({
 }
 
 /** Collapsed "Add document" button that expands into an inline row form. */
-export function AddDocForm() {
+export function AddDocForm({ projectId }: { projectId: string }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [milestone, setMilestone] = useState("");
@@ -136,6 +136,7 @@ export function AddDocForm() {
     startTransition(async () => {
       try {
         await addDocument({
+          projectId,
           name: name.trim(),
           milestone: milestone.trim() || undefined,
           status,

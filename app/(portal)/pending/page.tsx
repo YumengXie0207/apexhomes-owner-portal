@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { getPendingActions } from "@/lib/store";
+import { requirePortalProject } from "@/lib/auth";
 
 export default function PendingPage() {
-  const actions = getPendingActions();
+  const project = requirePortalProject();
+  const actions = getPendingActions(project.id);
 
   return (
     <div className="py-6">

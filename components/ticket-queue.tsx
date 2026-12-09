@@ -14,8 +14,14 @@ import {
  *
  * A summary only: open a ticket, or the full queue, to act on it.
  */
-export function TicketQueue({ customerName }: { customerName: string }) {
-  const tickets = getTickets();
+export function TicketQueue({
+  projectId,
+  customerName,
+}: {
+  projectId: string;
+  customerName: string;
+}) {
+  const tickets = getTickets(projectId);
   const open = tickets.filter((t) => isOpen(t.status)).length;
 
   return (

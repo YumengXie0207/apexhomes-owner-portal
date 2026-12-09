@@ -91,6 +91,7 @@ export async function setPaymentStatus(input: {
 }
 
 export async function addDocument(input: {
+  projectId: string;
   name: string;
   milestone?: string;
   status: DocStatus;
@@ -111,8 +112,12 @@ export async function createTicket(input: {
   entryOk: boolean;
   photoNames: string[];
 }) {
-  requireUser();
-  const ticket = store.createTicket(input);
+  const user = requireUser();
+  // The project comes from who is signed in, never from the form: a customer
+  // must not be able to file a ticket against somebody else's build.
+  const project = store.getProjectForCustomer(user.id);
+  if (!project) throw new Error("No project for this account.");
+  const ticket = store.createTicket({ ...input, projectId: project.id });
   revalidatePath("/tickets");
   revalidatePath("/admin", "layout");
   // Hand the id back so the form can send the owner straight to the ticket.
@@ -163,6 +168,24 @@ export async function setTicketStatus(input: {
  * The prototype only records it. Swapping in a real provider means one call in
  * this function — everything either side already works.
  */
+export async function createProject(input: {
+  address: string;
+  city: string;
+  state: string;
+  zip: string;
+  spec: string;
+  contractValue: number;
+  contractSignedAt: string;
+  estCompletionAt: string;
+  clientName: string;
+  clientEmail: string;
+}) {
+  const user = requireStaff();
+  const project = store.createProject({ ...input, pmId: user.id });
+  revalidatePath("/admin", "layout");
+  return { id: project.id };
+}
+
 export async function sendPortalInvite(input: {
   projectId: string;
   subject: string;

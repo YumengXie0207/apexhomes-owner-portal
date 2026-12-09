@@ -1,6 +1,7 @@
 import { Icon } from "@/components/icons";
 import { formatDate } from "@/lib/format";
 import { getDocsByCategory } from "@/lib/store";
+import { requirePortalProject } from "@/lib/auth";
 import type { Doc, DocCategory, DocStatus } from "@/lib/types";
 
 const STATUS_LABEL: Record<DocStatus, string> = {
@@ -49,6 +50,7 @@ const SECTIONS: {
 ];
 
 export default function DocumentsPage() {
+  const project = requirePortalProject();
   return (
     <div className="py-6">
       <div className="stagger">
@@ -63,7 +65,7 @@ export default function DocumentsPage() {
 
       <div className="mt-7 space-y-9">
         {SECTIONS.map((section) => {
-          const docs = getDocsByCategory(section.category);
+          const docs = getDocsByCategory(project.id, section.category);
           if (!docs.length && !section.uploadTile) return null;
 
           return (

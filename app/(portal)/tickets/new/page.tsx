@@ -2,12 +2,15 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { NewTicketForm } from "@/components/ticket-forms";
 import { getCurrentMilestone, getNextMilestone } from "@/lib/store";
+import { requirePortalProject } from "@/lib/auth";
 import { STAGE_LABEL, stageForMilestone } from "@/lib/tickets";
 
 export default function NewTicketPage() {
   // Same derivation the store uses when it stamps the ticket, so what the owner
   // is shown here is exactly what gets filed.
-  const milestone = getCurrentMilestone() ?? getNextMilestone();
+  const project = requirePortalProject();
+  const milestone =
+    getCurrentMilestone(project.id) ?? getNextMilestone(project.id);
   const stage = stageForMilestone(milestone);
 
   return (

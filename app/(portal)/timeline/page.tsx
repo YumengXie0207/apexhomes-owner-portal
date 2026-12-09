@@ -1,7 +1,8 @@
 import { CompletedMilestones } from "@/components/completed-milestones";
 import { Icon } from "@/components/icons";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDateOr } from "@/lib/format";
 import { getMilestones } from "@/lib/store";
+import { requirePortalProject } from "@/lib/auth";
 import type { Milestone } from "@/lib/types";
 
 const STATUS_LABEL: Record<Milestone["status"], string> = {
@@ -19,7 +20,8 @@ const STATUS_BADGE: Record<Milestone["status"], string> = {
 };
 
 export default function TimelinePage() {
-  const milestones = getMilestones();
+  const project = requirePortalProject();
+  const milestones = getMilestones(project.id);
   const completed = milestones.filter((m) => m.status === "COMPLETED");
   const rest = milestones.filter((m) => m.status !== "COMPLETED");
 
@@ -64,10 +66,12 @@ function MilestoneRow({
   const running = milestone.status === "IN_PROGRESS";
 
   const timing = done
-    ? `Completed · ${formatDate(milestone.date!)}`
+    ? `Completed · ${formatDateOr(milestone.date, "—")}`
     : running
-      ? `Started ${formatDate(milestone.date!)}`
-      : `Est. starts ${formatDate(milestone.estDate!)}`;
+      ? `Started ${formatDateOr(milestone.date, "—")}`
+      : milestone.estDate
+        ? `Est. starts ${formatDate(milestone.estDate)}`
+        : "Not scheduled yet";
 
   return (
     <div className="relative pb-7 pl-[52px]">

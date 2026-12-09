@@ -11,6 +11,7 @@ const CUSTOMER_ROUTES = [
   "/floorplans",
   "/referral",
   "/account",
+  "/set-password",
 ];
 
 /**

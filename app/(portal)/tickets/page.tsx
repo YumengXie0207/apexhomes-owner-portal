@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { formatDate } from "@/lib/format";
 import { getTicketCounts, getTickets, getUserById } from "@/lib/store";
+import { requirePortalProject } from "@/lib/auth";
 import {
   CATEGORY_LABEL,
   RESPONSE_WINDOW,
@@ -31,8 +32,9 @@ export default function TicketsPage({
         ? "all"
         : "open";
 
-  const counts = getTicketCounts();
-  const tickets = getTickets().filter((t) =>
+  const project = requirePortalProject();
+  const counts = getTicketCounts(project.id);
+  const tickets = getTickets(project.id).filter((t) =>
     view === "all" ? true : view === "open" ? isOpen(t.status) : !isOpen(t.status),
   );
 

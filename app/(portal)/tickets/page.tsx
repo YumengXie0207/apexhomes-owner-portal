@@ -161,9 +161,17 @@ export default function TicketsPage({
             Nothing here
           </div>
           <p className="mx-auto mt-1.5 max-w-sm text-[13.5px] text-ink-2">
-            {view === "open"
-              ? "No open tickets — everything you have raised has been dealt with."
-              : "No tickets in this view yet."}
+            {/*
+              A client who has never raised anything used to be told that
+              everything they had raised was dealt with, which reads as a
+              mistake on day one — and day one is exactly when the welcome
+              email sends them here.
+            */}
+            {counts.total === 0
+              ? "You have not raised anything yet. When you need us, this is the place."
+              : view === "open"
+                ? "No open tickets — everything you have raised has been dealt with."
+                : "No tickets in this view yet."}
           </p>
         </div>
       ) : (

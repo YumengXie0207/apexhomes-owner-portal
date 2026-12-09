@@ -276,18 +276,19 @@ export function InviteForm({
             Preset — not editable
           </div>
           <p className="mt-2 text-[13px] text-ink-2">
-            The subject, the opening, and the tour of the portal below are the
-            same for every client — written as an orientation, not a to-do list,
-            since most of these areas are still empty this early.
+            The subject, the opening, and the portal section below are the same
+            for every client. The sign-in details come first, then these four
+            areas as plain links, then Tickets — the one part that gets a real
+            explanation, since it is the habit the email has to establish.
           </p>
-          <ul className="mt-3 flex flex-col gap-2">
+          <ul className="mt-3 flex flex-wrap gap-2">
             {PORTAL_AREAS.map((area) => (
-              <li key={area.name} className="flex gap-2.5">
-                <Icon.check className="mt-0.5 h-4 w-4 flex-none text-gold" />
-                <span className="text-[13px] text-ink-2">
-                  <b className="font-semibold text-ink">{area.name}</b> —{" "}
-                  {area.body}
-                </span>
+              <li
+                key={area.name}
+                className="rounded-full border border-line bg-surface2 px-3 py-1 text-[12px] text-ink-2"
+              >
+                {area.name}
+                <span className="text-ink-3"> · {area.path}</span>
               </li>
             ))}
           </ul>

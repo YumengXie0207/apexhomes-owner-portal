@@ -110,32 +110,59 @@ has just cleared; Documents holds a contract, Milestones holds an unscheduled
 phase list, and Billing and Tickets are empty. Sending someone to look at
 nothing spends the goodwill of a first email.
 
-So it is a **screenshot of the portal plus a list of what each area is for**,
-written in the future tense where the area is still empty:
+So Step Two is **sign-in details first, then four linked words, then Tickets**:
 
-- Overview — where your build stands at a glance
-- Milestones — every phase, with dates as they are set
-- Documents — your contract today; drawings and permits as they are issued
-- Billing — your draw schedule, and every invoice as it is raised
-- Tickets — how you reach us
+- The sign-in box and the coordinator come first. Those are the two things a
+  client will reopen this email to find; orientation they read once was
+  burying them.
+- **Overview, Milestones, Documents and Billing** are linked words and nothing
+  more. The names say what they are, and a paragraph on each made the email
+  long enough that the part which does need explaining stopped standing out.
+  The paths live in `PORTAL_AREAS` in `lib/invite.ts`.
+- **Tickets** gets the box, the two sentences and the screenshot.
 
-The list lives in `PORTAL_AREAS` in `lib/invite.ts`.
+**No screenshot of Overview.** It showed a sample build — $312,000, 47 per
+cent, a November completion. A client opening their first portal email has no
+way to know those are not their figures, and the one place you cannot afford
+that confusion is the email that introduces their contract. A thin explanation
+is a smaller problem than a client who believes their build is 47 per cent
+done.
+
+**The Tickets screenshot is captured from an empty project.** It is the Tickets
+page of a build with nothing raised yet, which is exactly what the client sees
+on the day this email arrives — no invented ticket subjects, no other client's
+name, nothing that can be misread as theirs. Regenerate it the same way if the
+page changes: open a new project, set its client's password, screenshot
+`/tickets` at a 1680px viewport, and draw the two arrows into the empty bands
+(the gutter left of the first card, and the tab row's right half).
 
 **The explanation is HTML text, not part of the screenshot.** Gmail and Outlook
 block remote images by default for unknown senders. If the only copy of the
 guide were inside the image, a blocked image would delete the entire section.
-The screenshot is decoration that helps; the text is what carries it.
+The screenshot shows where to click; the text says what it is for, and the
+direct `/tickets/new` URL sits underneath so a blocked image costs nothing.
 
-The screenshot is served from the portal itself at `/email/portal-overview.png`
-(67 KB, palette-quantised PNG — flat UI compresses better that way than JPEG,
-and JPEG softens small text). Move it to the WordPress uploads folder alongside
-the other email assets if you would rather keep all of them in one place.
+It is served from the portal itself at `/email/raise-a-ticket.png` (165 KB,
+palette-quantised PNG — flat UI compresses better that way than JPEG, and JPEG
+rings badly around the red arrows). Move it to the WordPress uploads folder
+alongside the other email assets if you would rather keep all of them in one
+place.
 
 ### One line to leave alone
 
-> Anything you need from us goes through **Tickets** in the portal, so it gets
-> assigned and tracked rather than lost in an inbox. [Coordinator] replies by
-> email within 24–36 hours.
+> Raise one for a question, something that needs fixing, a follow-up, or a
+> change you are considering. [Coordinator] replies to your own email inbox
+> within 24–36 hours.
+
+The four reasons are the whole of it, and they are all things only we can
+answer. Earlier drafts offered "a document you cannot find" and "a question
+about the schedule" — both invite a ticket for something the client can read
+off Documents or Milestones themselves. The portal's own *Before you raise
+one* panel exists to send those the other way; the email must not contradict
+it.
+
+There is no "why not just email?" paragraph any more. It is a rule, and
+arguing for a rule in a welcome email reads as apologising for it.
 
 This sentence is load-bearing for the whole ticket model (`docs/tickets-prd.md`).
 Delete it as wordy and clients will default to emailing the coordinator

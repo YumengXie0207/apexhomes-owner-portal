@@ -53,33 +53,18 @@ export function subjectFor(address: string): string {
 }
 
 /**
- * What each area of the portal is for.
+ * The four self-explanatory areas, as links.
  *
- * Written as an orientation, not a to-do list: at this point in a build most of
- * these are empty, and telling a client to go and look at nothing wastes the
- * goodwill of a first email.
- *
- * These four are self-explanatory and get one line each. Tickets does not —
- * it is the one habit this email has to establish, so it is pulled out of the
- * list entirely and given its own block below.
+ * They were a described list; now they are just linked words. Overview,
+ * Milestones, Documents and Billing say what they are, and a paragraph
+ * explaining each one made the email long enough that the part which does
+ * need explaining — Tickets — stopped standing out.
  */
-export const PORTAL_AREAS: { name: string; body: string }[] = [
-  {
-    name: "Overview",
-    body: "Where your build stands at a glance, and what is happening next.",
-  },
-  {
-    name: "Milestones",
-    body: "Every phase from design through to handoff, with dates as they are set.",
-  },
-  {
-    name: "Documents",
-    body: "Your signed contract today; drawings, permits and reports as they are issued.",
-  },
-  {
-    name: "Billing",
-    body: "Your draw schedule, and every invoice and receipt as it is raised.",
-  },
+export const PORTAL_AREAS: { name: string; path: string }[] = [
+  { name: "Overview", path: "/dashboard" },
+  { name: "Milestones", path: "/timeline" },
+  { name: "Documents", path: "/documents" },
+  { name: "Billing", path: "/payments" },
 ];
 
 export interface InviteInput {
@@ -113,7 +98,9 @@ export function renderText(input: InviteInput): string {
     .map((s) => `  - ${s.trim()}`)
     .join("\n");
 
-  const areas = PORTAL_AREAS.map((a) => `  ${a.name} — ${a.body}`).join("\n");
+  const areas = PORTAL_AREAS.map(
+    (a) => `  ${a.name.padEnd(12)} ${PORTAL_URL}${a.path}`,
+  ).join("\n");
 
   return `Hi ${input.clientName},
 
@@ -224,11 +211,11 @@ export function renderHtml(input: InviteInput): string {
     .join("");
 
   const areas = PORTAL_AREAS.map(
-    (a) => `
-            <tr><td style="padding:0 0 12px 0; font-family:${SERIF}; font-size:15px; line-height:1.5; color:#444444;">
-              <span style="color:#000000; font-weight:600;">${esc(a.name)}</span><br />${esc(a.body)}
-            </td></tr>`,
-  ).join("");
+    (a) =>
+      `<a href="${PORTAL_URL}${a.path}?${UTM}&amp;utm_content=${a.name.toLowerCase()}" target="_blank" style="color:#37521E; font-weight:600; text-decoration:underline;">${esc(a.name)}</a>`,
+  );
+  const areaLinks =
+    areas.slice(0, -1).join(", ") + " and " + areas[areas.length - 1];
 
   return `<!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -332,76 +319,18 @@ ${sectionHeading("Step Two", "Your Apex Homes portal")}
 <tr>
   <td class="mobile-pad" style="padding:10px 40px 0 40px;">
     <p style="margin:0; font-family:${SERIF}; font-size:16px; line-height:1.65; color:#000000;">
-      Everything about your build in one place — your schedule, your documents,
-      your billing, and anything you need to raise with us.
+      Everything about your build in one place.
     </p>
   </td>
 </tr>
 
 <!--
-  What is inside comes BEFORE how to get in. The reason to open the portal is
-  more persuasive than the mechanics of signing in, and the sign-in block reads
-  better as the last thing in the section — the step you take once you know why.
+  Sign-in first, then who to talk to. Both are things the client needs to keep;
+  everything after is orientation they read once. Putting the orientation first
+  buried the two details they will come back to this email for.
 -->
 <tr>
-  <td class="mobile-pad" style="padding:22px 40px 0 40px;">
-    <p style="margin:0; font-family:${SERIF}; font-size:16px; line-height:1.65; color:#000000;">
-      <strong>What you will find inside.</strong> It is early days, so several of
-      these fill up as we go.
-    </p>
-  </td>
-</tr>
-
-<!-- Small by design: it is a glimpse, not the explanation. -->
-<tr>
-  <td class="mobile-pad" align="center" style="padding:16px 40px 0 40px;">
-    <img src="${PORTAL_URL}/email/portal-overview.png" width="360" alt="The portal, showing the build address, contract dates, progress, and the navigation down the left" style="display:block; width:100%; max-width:360px; height:auto; border:1px solid #E3E0D8;">
-  </td>
-</tr>
-
-<tr>
-  <td class="mobile-pad" style="padding:20px 40px 0 40px;">
-    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"><tbody>${areas}</tbody></table>
-  </td>
-</tr>
-
-<!--
-  Tickets is the one habit this email has to establish, so it keeps the
-  emphasis of the booking block. The copy is two sentences and the annotated
-  screenshot does the explaining — showing where to click beats describing it.
-
-  The reasons listed are deliberately the ones only we can answer. Nothing here
-  invites a client to raise a ticket for something they could read off
-  Milestones, Billing or Documents themselves; offering that would undo the
-  routing the portal is for.
--->
-<tr>
-  <td class="mobile-pad" style="padding:20px 40px 0 40px;">
-    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#EEF2E9; border:1px solid #D6E0C2;">
-      <tbody><tr><td style="padding:20px 22px;">
-        <p style="margin:0; font-family:${SERIF}; font-size:17px; font-weight:600; line-height:1.4; color:#000000;">
-          Tickets — this is how you reach us
-        </p>
-        <p style="margin:12px 0 0 0; font-family:${SERIF}; font-size:15px; line-height:1.6; color:#000000;">
-          Raise one for a question, something that needs fixing, a follow-up, or
-          a change you are considering. ${esc(input.coordinatorName)} replies to
-          your own email inbox within 24&ndash;36 hours.
-        </p>
-
-        <img src="${PORTAL_URL}/email/raise-a-ticket.png" width="512" alt="The portal with two steps marked: step one, Tickets in the left-hand menu; step two, the Raise a Ticket button at the top right of that page" style="display:block; width:100%; max-width:512px; height:auto; margin:16px 0 0 0; border:1px solid #D6E0C2;">
-
-        <p style="margin:16px 0 0 0; font-family:${SERIF}; font-size:14px; line-height:1.6; color:#444444;">
-          Or go straight there:<br />
-          <a href="${RAISE_TICKET_URL}?${UTM}&amp;utm_content=raise_ticket" target="_blank" style="color:#37521E; font-weight:600; text-decoration:underline; word-break:break-all;">${RAISE_TICKET_URL.replace("https://", "")}</a>
-        </p>
-      </td></tr></tbody>
-    </table>
-  </td>
-</tr>
-
-<!-- Sign-in, last: the step you take once you know why. -->
-<tr>
-  <td class="mobile-pad" style="padding:20px 40px 0 40px;">
+  <td class="mobile-pad" style="padding:18px 40px 0 40px;">
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#FFFFFF; border:1px solid #E3E0D8;">
       <tbody><tr><td style="padding:20px 22px;">
         <p style="margin:0 0 14px 0; font-family:${SERIF}; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#666666;">Your sign-in</p>
@@ -433,23 +362,69 @@ ${sectionHeading("Step Two", "Your Apex Homes portal")}
           The link works for ${SETUP_LINK_HOURS} hours. If it has expired by the
           time you get to it, reply and we will send another.
         </p>
+
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top:18px; border-top:1px solid #E3E0D8;"><tbody><tr>
+          <td style="padding:16px 0 0 0;">
+            <p style="margin:0 0 8px 0; font-family:${SERIF}; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#666666;">Your coordinator</p>
+            <p style="margin:0; font-family:${SERIF}; font-size:15px; line-height:1.6; color:#000000;">
+              <strong>${esc(input.coordinatorName)}</strong> is your point of contact from here.<br />
+              <a href="mailto:${esc(input.coordinatorEmail)}" style="color:#37521E; font-weight:600; text-decoration:underline;">${esc(input.coordinatorEmail)}</a>
+            </p>
+            <p style="margin:8px 0 0 0; font-family:${SERIF}; font-size:14px; line-height:1.5; color:#666666;">
+              Replying to this email reaches them directly.
+            </p>
+          </td>
+        </tr></tbody></table>
       </td></tr></tbody>
     </table>
   </td>
 </tr>
-${divider()}
 
-<!-- ===== COORDINATOR ===== -->
+<!--
+  Four linked words, no descriptions and no screenshot. The names say what
+  they are; a screenshot of a sample build would show contract figures and
+  dates that are not this client's, which is a worse problem than a thin
+  explanation.
+-->
 <tr>
-  <td class="mobile-pad" style="padding:24px 40px 36px 40px;">
-    <p style="margin:0; font-family:${SERIF}; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#666666;">Your coordinator</p>
-    <p style="margin:10px 0 0 0; font-family:${SERIF}; font-size:16px; line-height:1.65; color:#000000;">
-      <strong>${esc(input.coordinatorName)}</strong> is your point of contact from here.<br />
-      <a href="mailto:${esc(input.coordinatorEmail)}" style="color:#37521E; font-weight:600; text-decoration:underline;">${esc(input.coordinatorEmail)}</a>
+  <td class="mobile-pad" style="padding:22px 40px 0 40px;">
+    <p style="margin:0; font-family:${SERIF}; font-size:16px; line-height:1.65; color:#000000;">
+      Inside you will find ${areaLinks}. Each link takes you straight there.
     </p>
-    <p style="margin:10px 0 0 0; font-family:${SERIF}; font-size:14px; line-height:1.5; color:#666666;">
-      Replying to this email reaches them directly.
-    </p>
+  </td>
+</tr>
+
+<!--
+  Tickets is the one habit this email has to establish, so it keeps the
+  emphasis of the booking block. The copy is two sentences and the annotated
+  screenshot does the explaining — showing where to click beats describing it.
+
+  The reasons listed are deliberately the ones only we can answer. Nothing here
+  invites a client to raise a ticket for something they could read off
+  Milestones, Billing or Documents themselves; offering that would undo the
+  routing the portal is for.
+-->
+<tr>
+  <td class="mobile-pad" style="padding:22px 40px 36px 40px;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#EEF2E9; border:1px solid #D6E0C2;">
+      <tbody><tr><td style="padding:20px 22px;">
+        <p style="margin:0; font-family:${SERIF}; font-size:17px; font-weight:600; line-height:1.4; color:#000000;">
+          Tickets — this is how you reach us
+        </p>
+        <p style="margin:12px 0 0 0; font-family:${SERIF}; font-size:15px; line-height:1.6; color:#000000;">
+          Raise one for a question, something that needs fixing, a follow-up, or
+          a change you are considering. ${esc(input.coordinatorName)} replies to
+          your own email inbox within 24&ndash;36 hours.
+        </p>
+
+        <img src="${PORTAL_URL}/email/raise-a-ticket.png" width="512" alt="The portal with two steps marked: step one, Tickets in the left-hand menu; step two, the Raise a Ticket button at the top right of that page" style="display:block; width:100%; max-width:512px; height:auto; margin:16px 0 0 0; border:1px solid #D6E0C2;">
+
+        <p style="margin:16px 0 0 0; font-family:${SERIF}; font-size:14px; line-height:1.6; color:#444444;">
+          Or go straight there:<br />
+          <a href="${RAISE_TICKET_URL}?${UTM}&amp;utm_content=raise_ticket" target="_blank" style="color:#37521E; font-weight:600; text-decoration:underline; word-break:break-all;">${RAISE_TICKET_URL.replace("https://", "")}</a>
+        </p>
+      </td></tr></tbody>
+    </table>
   </td>
 </tr>
 

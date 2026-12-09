@@ -154,3 +154,25 @@ export async function setTicketStatus(input: {
   revalidatePath("/admin", "layout");
   revalidatePath("/tickets", "layout");
 }
+
+/* ---------------------------------------------------------------- invites */
+
+/**
+ * Sends the portal welcome email.
+ *
+ * The prototype only records it. Swapping in a real provider means one call in
+ * this function — everything either side already works.
+ */
+export async function sendPortalInvite(input: {
+  projectId: string;
+  subject: string;
+  loginEmail: string;
+  loginPassword: string;
+  coordinatorName: string;
+  coordinatorEmail: string;
+  slots: string[];
+}) {
+  const user = requireStaff();
+  store.recordInvite({ ...input, sentById: user.id });
+  revalidatePath("/admin", "layout");
+}

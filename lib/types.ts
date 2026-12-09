@@ -212,3 +212,25 @@ export interface Ticket {
   firstUpdateAt?: string;
   resolvedAt?: string;
 }
+
+/**
+ * A record that the portal welcome email went out.
+ *
+ * One per project. Its presence is what distinguishes "account exists" from
+ * "client has been let in" — the coordinator decides when that happens, after
+ * the feasibility review clears.
+ */
+export interface PortalInvite {
+  id: string;
+  projectId: string;
+  /** Everything below was typed by the coordinator, bar the timestamps. */
+  subject: string;
+  loginEmail: string;
+  /** Stored only so the record shows what was sent. See docs for the caveat. */
+  loginPassword: string;
+  coordinatorName: string;
+  coordinatorEmail: string;
+  slots: string[];
+  sentAt: string;
+  sentById: string;
+}

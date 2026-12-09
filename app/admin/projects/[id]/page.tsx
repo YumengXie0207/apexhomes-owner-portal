@@ -5,6 +5,7 @@ import {
   MilestoneControl,
   PaymentControl,
 } from "@/components/admin-controls";
+import { PortalAccessCard } from "@/components/portal-access-card";
 import { TicketQueue } from "@/components/ticket-queue";
 import { Icon } from "@/components/icons";
 import { getSessionUser } from "@/lib/auth";
@@ -181,7 +182,8 @@ export default function AdminProjectPage({
           </section>
         </div>
 
-        <div>
+        <div className="flex flex-col gap-5">
+          <PortalAccessCard projectId={project.id} clientName={customer.name} />
           <TicketQueue customerName={customer.name} />
         </div>
       </div>

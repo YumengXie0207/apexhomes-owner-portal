@@ -5,6 +5,7 @@ import type {
   Message,
   MilestoneStatus,
   PaymentStatus,
+  PortalInvite,
   Role,
   Ticket,
   TicketCategory,
@@ -35,6 +36,7 @@ type Store = {
   messages: Message[];
   tickets: Ticket[];
   ticketUpdates: TicketUpdate[];
+  invites: PortalInvite[];
   floorplans: typeof seed.floorplans;
   referrals: typeof seed.referrals;
   ownerInfo: typeof seed.ownerInfo;
@@ -53,6 +55,7 @@ function createStore(): Store {
     messages: seed.messages,
     tickets: seed.tickets,
     ticketUpdates: seed.ticketUpdates,
+    invites: [],
     floorplans: seed.floorplans,
     referrals: seed.referrals,
     ownerInfo: seed.ownerInfo,
@@ -417,4 +420,35 @@ export function setTicketStatus(id: string, status: TicketStatus) {
     // Reopening clears the resolution date rather than leaving a stale one.
     ticket.resolvedAt = undefined;
   }
+}
+
+/* ---------------------------------------------------------------- invites */
+
+export const getInvite = (projectId: string) =>
+  db.invites.find((i) => i.projectId === projectId);
+
+/**
+ * Records that the welcome email was sent. In the prototype nothing leaves the
+ * machine — see docs/portal-invite-email.md for the real send.
+ */
+export function recordInvite(input: {
+  projectId: string;
+  subject: string;
+  loginEmail: string;
+  loginPassword: string;
+  coordinatorName: string;
+  coordinatorEmail: string;
+  slots: string[];
+  sentById: string;
+}): PortalInvite {
+  const invite: PortalInvite = {
+    id: `inv-${Date.now()}`,
+    ...input,
+    slots: input.slots.filter((s) => s.trim()),
+    sentAt: new Date().toISOString().slice(0, 19),
+  };
+  // One per project: re-sending replaces the record rather than stacking.
+  db.invites = db.invites.filter((i) => i.projectId !== input.projectId);
+  db.invites.push(invite);
+  return invite;
 }

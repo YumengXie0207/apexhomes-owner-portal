@@ -110,7 +110,15 @@ has just cleared; Documents holds a contract, Milestones holds an unscheduled
 phase list, and Billing and Tickets are empty. Sending someone to look at
 nothing spends the goodwill of a first email.
 
-So Step Two is **sign-in details first, then four linked words, then Tickets**:
+Step Two is **two layers with a rule between them**: how to get in, then what
+is in there. The rule and the "Inside the portal" heading are load-bearing —
+without them the areas read as the bottom of the sign-in card and you cannot
+tell the section has started talking about the portal at all. That heading is
+13px semibold in `#37521E`, deliberately heavier and darker than the 12px
+regular `#6C8B3D` used for "Step One" / "Step Two", so it reads as a tier
+below Step Two rather than as a third step.
+
+Within that:
 
 - The sign-in box and the coordinator come first. Those are the two things a
   client will reopen this email to find; orientation they read once was

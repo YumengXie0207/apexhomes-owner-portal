@@ -129,21 +129,6 @@ If none of them work, reply and say so — we will find another time.
 
 Everything about your build in one place.
 
-What you will find inside - it is early, so some of these fill up as we go:
-
-${areas}
-
-TICKETS - THIS IS HOW YOU REACH US
-
-Raise one for a question, something that needs fixing, a follow-up, or a
-change you are considering. ${input.coordinatorName} replies to your own
-email inbox within 24-36 hours.
-
-In the portal: Tickets in the left-hand menu, then "Raise a Ticket" at the
-top right. Or go straight there:
-
-${RAISE_TICKET_URL}
-
 YOUR SIGN-IN
 
 Choose your password here - the link works for ${SETUP_LINK_HOURS} hours:
@@ -163,6 +148,25 @@ ${input.coordinatorName} is your point of contact from here.
 ${input.coordinatorEmail}
 
 Replying to this email reaches them directly.
+
+
+---------------------------------------------------------------
+
+INSIDE THE PORTAL
+
+${areas}
+
+TICKETS - THIS IS HOW YOU REACH US
+
+Raise one for a question, something that needs fixing, a follow-up, or a
+change you are considering. ${input.coordinatorName} replies to your own
+email inbox within 24-36 hours.
+
+In the portal: Tickets in the left-hand menu, then "Raise a Ticket" at the
+top right. Or go straight there:
+
+${RAISE_TICKET_URL}
+
 
 — ${SENDER.name}
 
@@ -381,15 +385,31 @@ ${sectionHeading("Step Two", "Your Apex Homes portal")}
 </tr>
 
 <!--
-  Four linked words, no descriptions and no screenshot. The names say what
-  they are; a screenshot of a sample build would show contract figures and
-  dates that are not this client's, which is a worse problem than a thin
-  explanation.
+  The break between the two halves of Step Two.
+
+  Above it: how to get in, and who to talk to. Below it: what is actually in
+  there. Without the rule and a heading of its own, the areas read as the
+  bottom of the sign-in card and the section looked like one undifferentiated
+  block — you could not tell it had started talking about the portal itself.
 -->
+${divider()}
 <tr>
-  <td class="mobile-pad" style="padding:22px 40px 0 40px;">
-    <p style="margin:0; font-family:${SERIF}; font-size:16px; line-height:1.65; color:#000000;">
-      Inside you will find ${areaLinks}. Each link takes you straight there.
+  <td class="mobile-pad" style="padding:24px 40px 0 40px;">
+    <!--
+      Heavier and darker than the "Step One / Step Two" eyebrow, which is
+      12px regular in #6C8B3D. Identical styling would have read as a third
+      step rather than a tier below Step Two.
+    -->
+    <p style="margin:0; font-family:${SERIF}; font-size:13px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:#37521E;">Inside the portal</p>
+
+    <!--
+      Four linked words, no descriptions and no screenshot. The names say what
+      they are; a screenshot of a sample build would show contract figures and
+      dates that are not this client's, which is a worse problem than a thin
+      explanation.
+    -->
+    <p style="margin:10px 0 0 0; font-family:${SERIF}; font-size:16px; line-height:1.65; color:#000000;">
+      ${areaLinks}. Each one takes you straight there.
     </p>
   </td>
 </tr>

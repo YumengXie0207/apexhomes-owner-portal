@@ -119,11 +119,13 @@ export async function createTicket(input: {
   return { id: ticket.id, number: ticket.number };
 }
 
-export async function addTicketComment(input: { ticketId: string; body: string }) {
-  const user = requireUser();
-  store.addTicketComment(input.ticketId, input.body, user);
+/** Work-log entries are staff-only: owners read the log, they do not write to it. */
+export async function addTicketUpdate(input: { ticketId: string; body: string }) {
+  const user = requireStaff();
+  store.addTicketUpdate(input.ticketId, input.body, user);
   revalidatePath(`/tickets/${input.ticketId}`);
   revalidatePath("/tickets");
+  revalidatePath("/admin", "layout");
 }
 
 export async function escalateTicket(input: { ticketId: string }) {

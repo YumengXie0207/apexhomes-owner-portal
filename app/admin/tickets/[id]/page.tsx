@@ -1,22 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
-import { TicketReplyForm } from "@/components/ticket-forms";
 import {
   AssigneeControl,
   TicketStatusControl,
+  TicketUpdateForm,
 } from "@/components/ticket-staff-controls";
-import { formatDate, formatTime, initials } from "@/lib/format";
+import { formatDate, formatTime } from "@/lib/format";
 import {
   getAssignableUsers,
   getProject,
   getTicketById,
-  getTicketComments,
+  getTicketUpdates,
   getUserById,
 } from "@/lib/store";
 import {
   CATEGORY_LABEL,
-  FIRST_RESPONSE_HOURS,
+  RESPONSE_WINDOW,
   PRIORITY_LABEL,
   STAGE_LABEL,
   STATUS_BADGE,
@@ -44,7 +44,7 @@ export default function AdminTicketPage({
 
   const project = getProject();
   const owner = getUserById(project.customerId);
-  const comments = getTicketComments(ticket.id);
+  const updates = getTicketUpdates(ticket.id);
   const staff = getAssignableUsers().map((u) => ({
     id: u.id,
     name: u.name,
@@ -115,49 +115,45 @@ export default function AdminTicketPage({
 
           <div className="mt-6 border-t border-line pt-5">
             <div className="text-[11px] uppercase tracking-[0.2em] text-ink-3">
-              Activity
+              Work log
             </div>
+            <p className="mt-1 text-[12.5px] text-ink-3">
+              Visible to the owner. Record what moved — discussion goes by email.
+            </p>
 
-            {comments.length === 0 ? (
-              <p className="mt-3 rounded-xl border border-gold/25 bg-gold/[0.06] px-4 py-3.5 text-[13.5px] text-gold-deep">
-                No reply yet. The owner was promised one within{" "}
-                {FIRST_RESPONSE_HOURS} hours.
+            {updates.length === 0 ? (
+              <p className="mt-3.5 rounded-xl border border-gold/25 bg-gold/[0.06] px-4 py-3.5 text-[13.5px] text-gold-deep">
+                Nothing logged yet. The owner was promised contact within{" "}
+                {RESPONSE_WINDOW}.
               </p>
             ) : (
-              <ul className="mt-3 flex flex-col gap-3.5">
-                {comments.map((comment) => (
-                  <li key={comment.id} className="flex gap-3">
-                    <span
-                      className={`grid h-8 w-8 flex-none place-items-center rounded-full text-[11px] font-bold ${
-                        comment.fromStaff
-                          ? "bg-gold text-onGold"
-                          : "bg-surface3 text-ink-2"
-                      }`}
-                    >
-                      {initials(comment.authorName)}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-baseline gap-2">
-                        <b className="text-[13px] font-semibold text-ink">
-                          {comment.authorName}
-                        </b>
-                        <span className="text-[11.5px] text-ink-3">
-                          {formatDate(comment.at)} · {formatTime(comment.at)}
-                        </span>
-                      </div>
-                      <p className="mt-1 whitespace-pre-line text-[13.5px] leading-relaxed text-ink-2">
-                        {comment.body}
-                      </p>
+              <div className="mt-3.5 flex flex-col">
+                {updates.map((update, i) => (
+                  <div
+                    key={update.id}
+                    className="flex gap-3.5 border-b border-line py-3.5 last:border-0"
+                  >
+                    <div className="flex flex-none flex-col items-center pt-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-gold shadow-[0_0_0_4px_rgba(76,106,42,0.12)]" />
+                      {i < updates.length - 1 && (
+                        <span className="mt-1.5 w-px flex-1 bg-lineStrong" />
+                      )}
                     </div>
-                  </li>
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-gold-deep">
+                        {formatDate(update.at)} · {formatTime(update.at)} ·{" "}
+                        {update.authorName}
+                      </div>
+                      <div className="mt-0.5 whitespace-pre-line text-[14px] leading-snug text-ink">
+                        {update.body}
+                      </div>
+                    </div>
+                  </div>
                 ))}
-              </ul>
+              </div>
             )}
 
-            <TicketReplyForm
-              ticketId={ticket.id}
-              placeholder="Reply to the owner…"
-            />
+            <TicketUpdateForm ticketId={ticket.id} />
           </div>
         </div>
 
@@ -207,15 +203,15 @@ export default function AdminTicketPage({
                   raised during {ticket.milestoneName.toLowerCase()}
                 </span>
               </Field>
-              <Field label="First reply">
-                {ticket.firstRespondedAt ? (
+              <Field label="First update">
+                {ticket.firstUpdateAt ? (
                   <>
-                    {formatDate(ticket.firstRespondedAt)} ·{" "}
-                    {formatTime(ticket.firstRespondedAt)}
+                    {formatDate(ticket.firstUpdateAt)} ·{" "}
+                    {formatTime(ticket.firstUpdateAt)}
                   </>
                 ) : (
                   <span className="text-gold-deep">
-                    Owed within {FIRST_RESPONSE_HOURS} hours
+                    Owed within {RESPONSE_WINDOW}
                   </span>
                 )}
               </Field>

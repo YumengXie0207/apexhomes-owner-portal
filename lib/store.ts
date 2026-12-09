@@ -8,7 +8,7 @@ import type {
   Role,
   Ticket,
   TicketCategory,
-  TicketComment,
+  TicketUpdate,
   TicketPriority,
   TicketStatus,
 } from "./types";
@@ -34,7 +34,7 @@ type Store = {
   docs: Doc[];
   messages: Message[];
   tickets: Ticket[];
-  ticketComments: TicketComment[];
+  ticketUpdates: TicketUpdate[];
   floorplans: typeof seed.floorplans;
   referrals: typeof seed.referrals;
   ownerInfo: typeof seed.ownerInfo;
@@ -52,7 +52,7 @@ function createStore(): Store {
     docs: seed.docs,
     messages: seed.messages,
     tickets: seed.tickets,
-    ticketComments: seed.ticketComments,
+    ticketUpdates: seed.ticketUpdates,
     floorplans: seed.floorplans,
     referrals: seed.referrals,
     ownerInfo: seed.ownerInfo,
@@ -309,9 +309,9 @@ export const getTickets = () =>
 export const getTicketById = (id: string) =>
   db.tickets.find((t) => t.id === id);
 
-export const getTicketComments = (ticketId: string) =>
-  db.ticketComments
-    .filter((c) => c.ticketId === ticketId)
+export const getTicketUpdates = (ticketId: string) =>
+  db.ticketUpdates
+    .filter((u) => u.ticketId === ticketId)
     .sort((a, b) => a.at.localeCompare(b.at));
 
 export function getTicketCounts() {
@@ -361,31 +361,33 @@ export function createTicket(input: {
   return ticket;
 }
 
-export function addTicketComment(
+/**
+ * Appends to a ticket's work log. Staff only — see `TicketUpdate`.
+ *
+ * The caller is responsible for the permission check; this returns undefined
+ * rather than throwing so a stale ticket id is not a crash.
+ */
+export function addTicketUpdate(
   ticketId: string,
   body: string,
   author: { name: string; role: Role },
 ) {
   const ticket = db.tickets.find((t) => t.id === ticketId);
-  if (!ticket) return undefined;
+  if (!ticket || !isStaff(author.role)) return undefined;
 
-  const fromStaff = isStaff(author.role);
-  const comment: TicketComment = {
-    id: `tc-${Date.now()}`,
+  const update: TicketUpdate = {
+    id: `tu-${Date.now()}`,
     ticketId,
     body,
-    fromStaff,
     authorName: author.name,
     at: new Date().toISOString().slice(0, 19),
   };
-  db.ticketComments.push(comment);
+  db.ticketUpdates.push(update);
 
-  // A staff reply is what stops the response clock and starts the work.
-  if (fromStaff) {
-    ticket.firstRespondedAt ??= comment.at;
-    if (ticket.status === "SUBMITTED") ticket.status = "IN_PROGRESS";
-  }
-  return comment;
+  // The first logged update is what stops the response clock and starts work.
+  ticket.firstUpdateAt ??= update.at;
+  if (ticket.status === "SUBMITTED") ticket.status = "IN_PROGRESS";
+  return update;
 }
 
 export function escalateTicket(id: string) {

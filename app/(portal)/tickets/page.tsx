@@ -4,7 +4,7 @@ import { formatDate } from "@/lib/format";
 import { getTicketCounts, getTickets, getUserById } from "@/lib/store";
 import {
   CATEGORY_LABEL,
-  FIRST_RESPONSE_HOURS,
+  RESPONSE_WINDOW,
   STAGE_LABEL,
   STATUS_BADGE,
   STATUS_LABEL,
@@ -60,12 +60,14 @@ export default function TicketsPage({
           <div className="text-[11px] uppercase tracking-[0.2em] text-ink-2">
             Response Time
           </div>
-          <div className="my-2 font-display text-[42px] font-semibold leading-none text-gold-deep">
-            {FIRST_RESPONSE_HOURS} hours
+          <div className="my-2 font-display text-[38px] font-semibold leading-none text-gold-deep sm:text-[42px]">
+            {RESPONSE_WINDOW}
           </div>
           <div className="text-[13px] text-ink-2">
-            Every ticket gets a human reply within one business day. Urgent
-            tickets are picked up the same day.
+            Your project manager replies <b className="text-ink">by email</b>,
+            to the address on your account — watch your inbox, not this page.
+            Urgent tickets are picked up the same day. What gets done shows up
+            on the ticket as it happens.
           </div>
           <div className="mt-5 flex flex-wrap gap-5 border-t border-gold/20 pt-4 text-[13px]">
             <span className="text-ink-2">

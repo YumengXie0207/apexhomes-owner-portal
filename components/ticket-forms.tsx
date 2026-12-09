@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { Icon } from "@/components/icons";
-import { addTicketComment, createTicket, escalateTicket } from "@/app/actions";
-import { CATEGORIES } from "@/lib/tickets";
+import { createTicket, escalateTicket } from "@/app/actions";
+import { CATEGORIES, RESPONSE_WINDOW } from "@/lib/tickets";
 import type { TicketCategory } from "@/lib/types";
 
 const INPUT =
@@ -101,6 +101,11 @@ export function NewTicketForm({
                 <span className="mt-0.5 block text-[12px] leading-snug text-ink-3">
                   {option.hint}
                 </span>
+                {option.covers && (
+                  <span className="mt-1.5 block text-[11.5px] leading-snug text-ink-3/80">
+                    {option.covers}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -252,64 +257,9 @@ export function NewTicketForm({
           {pending ? "Raising…" : "Raise Ticket"}
         </button>
         <span className="text-[12.5px] text-ink-3">
-          You&apos;ll get a reply within 24 hours.
+          You&apos;ll hear back by email within {RESPONSE_WINDOW}.
         </span>
       </div>
-    </form>
-  );
-}
-
-/** Reply box on a ticket. Scoped to this ticket — there is no open chat. */
-export function TicketReplyForm({
-  ticketId,
-  placeholder = "Add to this ticket…",
-}: {
-  ticketId: string;
-  placeholder?: string;
-}) {
-  const [body, setBody] = useState("");
-  const [error, setError] = useState("");
-  const [pending, startTransition] = useTransition();
-  const router = useRouter();
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    const text = body.trim();
-    if (!text) return;
-    setError("");
-
-    startTransition(async () => {
-      try {
-        await addTicketComment({ ticketId, body: text });
-        setBody("");
-        router.refresh();
-      } catch {
-        setError("Couldn't post that. Please try again.");
-      }
-    });
-  }
-
-  return (
-    <form onSubmit={onSubmit} className="mt-4">
-      <div className="flex items-end gap-2.5">
-        <textarea
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder={placeholder}
-          className={`${INPUT} min-h-[52px] resize-y`}
-          rows={2}
-        />
-        <button
-          type="submit"
-          disabled={!body.trim() || pending}
-          className="grid h-[52px] w-[52px] flex-none place-items-center rounded-xl bg-gradient-to-br from-gold-bright to-gold-deep text-onGold shadow-goldglow transition hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
-        >
-          <Icon.send className="h-[18px] w-[18px]" />
-        </button>
-      </div>
-      {error && (
-        <p className="mt-2 text-[13px] text-red-700">{error}</p>
-      )}
     </form>
   );
 }

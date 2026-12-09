@@ -8,7 +8,7 @@ import type {
   Referral,
   Schedule,
   Ticket,
-  TicketComment,
+  TicketUpdate,
   Update,
   User,
 } from "./types";
@@ -656,10 +656,10 @@ export const ownerInfo = {
 /**
  * Tickets raised by the owner.
  *
- * Seeded across the four statuses so the list, the filters and the assignee
- * column all have something to show. Stages are historical: #101 was raised
- * while permits were still out, which is why it reads Pre-Construction even
- * though the build is now framing.
+ * Seeded across the four statuses and four of the five categories so the list,
+ * the filters, the work log and the assignee column all have something to show.
+ * Stages are historical: #101 was raised while permits were still out, which is
+ * why it reads Pre-Construction even though the build is now framing.
  */
 export const tickets: Ticket[] = [
   {
@@ -668,7 +668,7 @@ export const tickets: Ticket[] = [
     subject: "Is the framing inspection still on for Aug 15?",
     details:
       "Saw the note on the timeline that inspection is booked. Wanted to confirm it is still Friday so I can let the neighbour know about the trucks.",
-    category: "SCHEDULE",
+    category: "CONSTRUCTION",
     stage: "CONSTRUCTION",
     milestoneName: "Framing",
     priority: "NORMAL",
@@ -683,7 +683,7 @@ export const tickets: Ticket[] = [
     subject: "Gap along the north wall sheathing",
     details:
       "There is a visible gap where two sheets meet on the north elevation, roughly head height. Probably nothing, but it is the wall that faces the prevailing weather so I would rather ask.",
-    category: "WORKMANSHIP",
+    category: "CONSTRUCTION",
     stage: "CONSTRUCTION",
     milestoneName: "Framing",
     priority: "URGENT",
@@ -695,7 +695,7 @@ export const tickets: Ticket[] = [
     ],
     raisedAt: "2025-08-08T16:40:00",
     assigneeId: "user-marcus",
-    firstRespondedAt: "2025-08-08T17:55:00",
+    firstUpdateAt: "2025-08-08T17:55:00",
   },
   {
     id: "tkt-102",
@@ -703,7 +703,7 @@ export const tickets: Ticket[] = [
     subject: "Can we add a second exterior hose bib?",
     details:
       "On the south side near the patio door. Happy for this to be a change order if it needs one.",
-    category: "SCOPE_CHANGE",
+    category: "DOCUMENTS",
     stage: "CONSTRUCTION",
     milestoneName: "Foundation",
     priority: "NORMAL",
@@ -712,7 +712,7 @@ export const tickets: Ticket[] = [
     photos: [],
     raisedAt: "2025-07-22T11:05:00",
     assigneeId: "user-marcus",
-    firstRespondedAt: "2025-07-22T14:12:00",
+    firstUpdateAt: "2025-07-22T14:12:00",
     resolvedAt: "2025-07-25T10:30:00",
   },
   {
@@ -721,7 +721,7 @@ export const tickets: Ticket[] = [
     subject: "Copy of the approved Title-24 report",
     details:
       "My lender is asking for it. I could not find it under Documents.",
-    category: "DOCUMENT",
+    category: "DESIGN_PERMITS",
     stage: "PRE_CONSTRUCTION",
     milestoneName: "Permit Approval",
     priority: "NORMAL",
@@ -730,51 +730,77 @@ export const tickets: Ticket[] = [
     photos: [],
     raisedAt: "2025-06-18T08:15:00",
     assigneeId: "user-marcus",
-    firstRespondedAt: "2025-06-18T09:02:00",
+    firstUpdateAt: "2025-06-18T09:02:00",
     resolvedAt: "2025-06-18T15:40:00",
+  },
+  {
+    id: "tkt-100",
+    number: 100,
+    subject: "What is the $4,000 line on the June statement?",
+    details:
+      "It does not match any draw I recognise from the schedule. Probably my misreading, but I would rather check before the next payment.",
+    category: "BILLING",
+    stage: "PRE_CONSTRUCTION",
+    milestoneName: "Site Preparation",
+    priority: "NORMAL",
+    status: "CLOSED",
+    entryOk: false,
+    photos: [],
+    raisedAt: "2025-06-04T13:50:00",
+    assigneeId: "user-avery",
+    firstUpdateAt: "2025-06-04T16:20:00",
+    resolvedAt: "2025-06-05T11:15:00",
   },
 ];
 
-/** Replies on a ticket. Scoped to a ticket on purpose — there is no open chat. */
-export const ticketComments: TicketComment[] = [
+/**
+ * Work log entries.
+ *
+ * Staff-authored progress records, not conversation — anything that needs a
+ * back-and-forth happens over email. Each entry says what moved, so the log
+ * still reads as an account of the work months later.
+ */
+export const ticketUpdates: TicketUpdate[] = [
   {
-    id: "tc-1",
+    id: "tu-1",
     ticketId: "tkt-103",
-    body: "Thanks for flagging it with the photos — that is exactly the kind of thing worth asking about. I have asked the framing lead to look at it before the inspection.",
-    fromStaff: true,
+    body: "Acknowledged and sent photos to the framing lead. Emailed the owner to confirm we are looking at it before Friday's inspection.",
     authorName: "Marcus Rivera",
     at: "2025-08-08T17:55:00",
   },
   {
-    id: "tc-2",
+    id: "tu-2",
     ticketId: "tkt-103",
-    body: "Appreciated. No rush if it is cosmetic.",
-    fromStaff: false,
-    authorName: "Jordan Tran",
-    at: "2025-08-08T18:30:00",
-  },
-  {
-    id: "tc-3",
-    ticketId: "tkt-103",
-    body: "Checked this morning. The sheet was cut shy and will be replaced, not patched. It is on the list before Friday.",
-    fromStaff: true,
+    body: "Inspected on site. The sheet was cut shy of the stud — it will be replaced rather than patched. Scheduled with the framing crew for Aug 12, ahead of inspection.",
     authorName: "Marcus Rivera",
     at: "2025-08-09T08:10:00",
   },
   {
-    id: "tc-4",
+    id: "tu-3",
     ticketId: "tkt-102",
-    body: "Doable. It lands inside the existing plumbing run so there is no change order — we will pick it up with rough MEP.",
-    fromStaff: true,
+    body: "Reviewed with the plumbing sub. The bib lands inside the existing run, so no change order is needed. Emailed the owner to confirm.",
     authorName: "Marcus Rivera",
     at: "2025-07-22T14:12:00",
   },
   {
-    id: "tc-5",
+    id: "tu-4",
+    ticketId: "tkt-102",
+    body: "Added to the rough MEP scope sheet. Will be installed with that phase.",
+    authorName: "Marcus Rivera",
+    at: "2025-07-25T10:30:00",
+  },
+  {
+    id: "tu-5",
     ticketId: "tkt-101",
-    body: "Attached to Documents under Permits just now. It is the Rev. 2 stamped copy your lender will want.",
-    fromStaff: true,
+    body: "Rev. 2 stamped copy uploaded to Documents under Permits, and emailed to the owner for their lender.",
     authorName: "Marcus Rivera",
     at: "2025-06-18T09:02:00",
+  },
+  {
+    id: "tu-6",
+    ticketId: "tkt-100",
+    body: "Traced the line to the change order approved in May, billed separately from the main schedule. Emailed the owner a marked-up statement.",
+    authorName: "Avery Brooks",
+    at: "2025-06-04T16:20:00",
   },
 ];

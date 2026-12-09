@@ -155,19 +155,17 @@ export type TicketStage =
   | "CONSTRUCTION";
 
 /**
- * Starter set, pending the operations team's own list. Deliberately spans both
- * "something is wrong" and "I just want to know" — a progress question is a
- * legitimate ticket, and giving it nowhere to go pushes people back to chat.
+ * Five buckets, deliberately coarse.
+ *
+ * A long list makes the owner classify the request before they can describe it,
+ * which is a worse experience and produces worse routing: people pick wrong, or
+ * pick "Other". Five is few enough to scan, and each maps to a team.
  */
 export type TicketCategory =
-  | "SCHEDULE"
-  | "SCOPE_CHANGE"
-  | "DESIGN_QUESTION"
-  | "PERMIT"
-  | "SITE_ACCESS"
-  | "WORKMANSHIP"
   | "BILLING"
-  | "DOCUMENT"
+  | "DOCUMENTS"
+  | "DESIGN_PERMITS"
+  | "CONSTRUCTION"
   | "OTHER";
 
 export interface TicketPhoto {
@@ -175,11 +173,17 @@ export interface TicketPhoto {
   name: string;
 }
 
-export interface TicketComment {
+/**
+ * One entry in a ticket's work log.
+ *
+ * Not a message: only staff write these, and the owner cannot reply. Discussion
+ * that needs going back and forth happens over email, where it belongs — the
+ * log is the record of what was actually done, readable months later.
+ */
+export interface TicketUpdate {
   id: string;
   ticketId: string;
   body: string;
-  fromStaff: boolean;
   authorName: string;
   /** ISO timestamp. */
   at: string;
@@ -204,7 +208,7 @@ export interface Ticket {
   /** ISO timestamp. */
   raisedAt: string;
   assigneeId?: string;
-  /** ISO timestamp of the first staff reply, once there is one. */
-  firstRespondedAt?: string;
+  /** ISO timestamp of the first logged update, which stops the response clock. */
+  firstUpdateAt?: string;
   resolvedAt?: string;
 }

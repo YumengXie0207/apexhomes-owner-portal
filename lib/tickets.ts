@@ -6,8 +6,14 @@ import type {
   TicketStatus,
 } from "./types";
 
-/** Hours we commit to a first human reply. Shown on the tickets overview. */
-export const FIRST_RESPONSE_HOURS = 24;
+/**
+ * The first-response commitment, as shown to owners.
+ *
+ * A window rather than a single number: a hard "24 hours" reads as a promise
+ * that gets broken on a Friday afternoon, and the honest figure spans a
+ * business day either side.
+ */
+export const RESPONSE_WINDOW = "24–36 hours";
 
 /**
  * Which milestones belong to which stage.
@@ -64,51 +70,38 @@ export const CATEGORIES: {
   value: TicketCategory;
   label: string;
   hint: string;
+  covers: string;
 }[] = [
   {
-    value: "SCHEDULE",
-    label: "Schedule & progress",
-    hint: "Timing of an upcoming phase, or a date that moved.",
-  },
-  {
-    value: "SCOPE_CHANGE",
-    label: "Change request",
-    hint: "Something you'd like added, removed or done differently.",
-  },
-  {
-    value: "DESIGN_QUESTION",
-    label: "Design & plans",
-    hint: "A question about the drawings, finishes or specification.",
-  },
-  {
-    value: "PERMIT",
-    label: "Permits & inspections",
-    hint: "City submissions, approvals or inspection results.",
-  },
-  {
-    value: "SITE_ACCESS",
-    label: "Site condition & access",
-    hint: "Access, parking, deliveries, noise, debris or neighbours.",
-  },
-  {
-    value: "WORKMANSHIP",
-    label: "Workmanship & defects",
-    hint: "Work that looks wrong, incomplete or damaged.",
-  },
-  {
     value: "BILLING",
-    label: "Billing & payments",
-    hint: "A draw, invoice or receipt you need explained.",
+    label: "Billing & Payments",
+    hint: "Money in or out, and the paperwork behind it.",
+    covers: "Invoices · Draws · Refunds · Receipts",
   },
   {
-    value: "DOCUMENT",
-    label: "Document request",
-    hint: "A copy of something that isn't in Documents yet.",
+    value: "DOCUMENTS",
+    label: "Documents",
+    hint: "The agreements that define what we are building.",
+    covers: "Contracts · Change orders · Amendments",
+  },
+  {
+    value: "DESIGN_PERMITS",
+    label: "Design & Permits",
+    hint: "What the build is meant to be, and the city's sign-off on it.",
+    covers: "Drawings · Specifications · City submissions · Approvals",
+  },
+  {
+    value: "CONSTRUCTION",
+    label: "Construction",
+    hint: "Anything about the work itself, on site.",
+    covers:
+      "Schedule & progress · Site condition · Labor · Workmanship & defects · Inspections",
   },
   {
     value: "OTHER",
     label: "Something else",
     hint: "Use this only when nothing above fits.",
+    covers: "",
   },
 ];
 

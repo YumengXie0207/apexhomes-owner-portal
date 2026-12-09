@@ -58,7 +58,7 @@ damages the domain's sending reputation.
 | Opening | **Preset** | Names the two jobs in the first three sentences. |
 | Call times | Coordinator, 3–5 | Free text, not a date picker: real availability is written with qualifiers ("Tue 10am, or 2pm if that is easier") that a picker cannot express. |
 | Client email | Coordinator, prefilled | Prefilled from the project's client record. |
-| Temporary password | Coordinator, generated | Generator avoids `l/1/O/0` and groups in fours so it can be read aloud over the phone. |
+| Password | **Nobody** | No password is ever sent. The email carries a single-use link; the client chooses their own. See §7. |
 | Coordinator name + email | Coordinator, prefilled | Defaults to whoever is signed in. Becomes the `Reply-To`. |
 | Portal tour | **Preset** | See §4. |
 
@@ -147,10 +147,25 @@ is two-click: the button changes to *"Confirm — send to {address}"*.
 
 ### Data recorded
 
-`PortalInvite`, one per project — subject, login email, temporary password,
-coordinator name and email, the slots offered, sent-at, sent-by. Re-sending
-replaces the record rather than stacking, since the question being answered is
-"has this client been let in?", not "how many emails have we sent?".
+`PortalInvite`, one per project — subject, login email, coordinator name and
+email, the slots offered, sent-at, sent-by, and the id of the setup token the
+email carried. **No password is stored**, because none is ever chosen on the
+client's behalf.
+
+Re-sending replaces the record rather than stacking, since the question being
+answered is "has this client been let in?", not "how many emails have we
+sent?". It also expires any link still outstanding, so only the newest email
+works.
+
+The card reports the link's state, which is the question a coordinator actually
+has a week later — *did they ever get in?*
+
+| Card says | Means |
+|---|---|
+| Not sent | The client has an account and has not been told |
+| Link sent | Email is out, password not chosen yet |
+| Signed in | Password set, with the timestamp |
+| Link expired | 24 hours passed unused — send again |
 
 ---
 
@@ -206,7 +221,7 @@ arrived.
 |---|---|
 | **Postmark** | Also good, arguably better deliverability reputation for transactional mail. Pricier, no free tier worth the name. Pick it if deliverability becomes a measured problem |
 | **Google Workspace SMTP** (nodemailer) | No new vendor, but: app passwords to manage, ~2,000/day cap, worse deliverability from a shared pool, no delivery or open tracking, and SMTP from a serverless function is awkward (cold starts, connection reuse) |
-| **Send by hand from Gmail** | Zero engineering, and genuinely fine for the first handful. But the portal keeps no record, the coordinator copy-pastes credentials by hand (the single likeliest source of a wrong password), and there is no audit of who was invited when |
+| **Send by hand from Gmail** | Zero engineering, and genuinely fine for the first handful. But the portal keeps no record, the coordinator copy-pastes by hand, there is no setup link to mint, and there is no audit of who was invited when |
 
 If the answer needs to be "nothing new this quarter", **send by hand from Gmail
 and still fill in the compose screen** — the record and the preview are worth
@@ -214,53 +229,77 @@ having even when the sending is manual. Copy the preview, paste, send.
 
 ---
 
-## 7. The password
+## 7. The password: a link, not a credential
 
-The email carries a temporary password in plain text. That is a real weakness:
-email is stored unencrypted on several machines you do not control, and it is
-the single most common way credentials leak.
+**No password is ever sent.** The email carries a button to a single-use link,
+and the client chooses their own password on the portal.
 
-**What is built now reduces the exposure rather than removing it.** The portal
-forces a password change on first sign-in:
+This was a deliberate change from an earlier draft that emailed a temporary
+password. Email is stored unencrypted on machines nobody here controls, and a
+password sitting in a mailbox stays usable from the moment it is sent until the
+client first signs in — a window that can be an hour or a fortnight. A link
+that expires closes it.
 
-- `User.mustChangePassword` is set when the coordinator sends the email.
-- The portal layout redirects to `/set-password` while the flag is set — a
-  server-side guard, so a hand-typed `/dashboard` does not get past it.
-- `setOwnPassword` in `lib/store.ts` refuses a password under 8 characters, and
-  refuses the temporary one unchanged.
+### How it works
 
-So the emailed password is a single-use handover rather than a standing
-credential. It is still in the mailbox afterwards, though.
+| Step | Where |
+|---|---|
+| Coordinator sends | `sendPortalInvite` mints the token server-side. It exists in the clear exactly once, on its way into the email. |
+| Token stored | `PortalSetupToken` — random, URL-safe, `expiresAt` 24 hours out. |
+| Client opens the link | `readSetupToken` **reads without consuming**. |
+| Client picks a password | `usePortalSetupToken` sets it, stamps `usedAt`, and signs them in. |
+| Re-send | Any outstanding token for that client is expired on the spot. |
 
-### The fix, if you want it
+### The one detail worth not undoing
 
-Send a **single-use link** instead of a password:
+**The token is burned when a password is set, never on first visit of the
+page.** Corporate mail security gateways follow links in incoming mail to scan
+them. A token consumed on first GET would be dead before the client ever
+clicked it — and the failure would look like the client's fault.
 
-1. Drop the password field from the compose form — one fewer thing to type.
-2. Store a random token with an expiry (24 hours is normal) against the project.
-3. The email carries a button, not a credential.
-4. `/set-password?token=…` consumes the token and signs them in.
+If you ever add a confirmation step or an analytics redirect in front of
+`/set-password`, keep that read-only too.
 
-`PortalInvite` would then stop holding `loginPassword`, which is worth having on
-its own: a store of plain-text passwords is a liability even in a prototype.
+### What the client sees when it does not work
+
+Three distinct messages, because "it didn't work" is not actionable:
+
+- **Used** — "Your password is already set. Sign in with it below."
+- **Expired** — says how long links last, and to reply for a new one.
+- **Unknown** — suggests the link was copied incompletely.
+
+### Still true
+
+`SETUP_LINK_HOURS` lives in `lib/invite.ts` and is both quoted in the email and
+enforced by the store, so the number the client reads cannot drift from the one
+the server applies.
+
+The window is a judgement call, not a constraint: 24 hours is conventional, but
+a client who opens post once a week will need a re-send. Lengthen it if that
+turns out to be the common case.
 
 
 ## 8. Not built yet
 
-- **Nothing is actually sent.** `sendPortalInvite` records the invite and sets
-  the client's credentials. Wiring Resend is the one call in §6.
-- **No delivery state.** Sent, bounced, opened — the card shows only that the
-  coordinator pressed the button.
-- **No audit trail beyond one row.** Re-sending replaces the record rather than
-  appending, so the card shows the latest send and nothing before it.
+- **Nothing is actually sent.** `sendPortalInvite` records the invite and mints
+  the token, then returns the URL. Wiring Resend is the one call in §6.
+- **The setup link is shown in the staff console.** A demo affordance, clearly
+  labelled, because with no email there is no other way to walk the client's
+  side. **Remove it when Resend is wired** — a live setup link visible to staff
+  is a way for staff to take over a client's account.
+- **No delivery state.** Sent, bounced, opened — the card reports on the link,
+  not on the email.
+- **No audit trail beyond one row.** Re-sending replaces rather than appends.
 - **No reminder** when a client does not reply to the booking request.
+- **No rate limit** on `/set-password`. Tokens are 128-bit random so guessing is
+  not the worry, but a real deployment should throttle anyway.
 
 
 ## 9. Open questions
 
 1. **Does `project@apexhomes.us` exist and is it monitored?** Required either
    way — see §2.
-2. **Set-password link, or keep the temporary password?** §7.
+2. ~~Set-password link, or temporary password?~~ **Decided: link.** §7.
 3. **Should re-sending be allowed freely**, or warn harder? Today it warns and
    replaces the record.
 4. **Who sends it when the coordinator is away** — is this a PM-only action, or

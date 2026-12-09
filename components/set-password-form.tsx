@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { setOwnPassword } from "@/app/auth-actions";
+import { setPasswordWithToken } from "@/app/auth-actions";
 
 const INPUT =
   "mt-1.5 w-full rounded-xl border border-line bg-bg2 px-3.5 py-2.5 text-[14px] text-ink outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20";
 const LABEL =
   "text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3";
 
-export function SetPasswordForm() {
+export function SetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -28,13 +28,14 @@ export function SetPasswordForm() {
     }
 
     setPending(true);
-    const result = await setOwnPassword(password);
+    const result = await setPasswordWithToken(token, password);
     if (result.error) {
       setPending(false);
       setError(result.error);
       return;
     }
 
+    // The token signed them in, so go straight to the portal.
     router.push("/dashboard");
     router.refresh();
   }
@@ -42,7 +43,7 @@ export function SetPasswordForm() {
   return (
     <form onSubmit={onSubmit} className="mt-6">
       <label className="block">
-        <span className={LABEL}>New password</span>
+        <span className={LABEL}>Password</span>
         <input
           type="password"
           value={password}

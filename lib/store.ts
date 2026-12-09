@@ -8,6 +8,7 @@ import type {
   Payment,
   PaymentStatus,
   PortalInvite,
+  PortalSetupToken,
   Project,
   Role,
   Schedule,
@@ -20,6 +21,7 @@ import type {
   Update,
 } from "./types";
 import { stageForMilestone } from "./tickets";
+import { SETUP_LINK_HOURS } from "./invite";
 
 /**
  * In-memory stand-in for a database.
@@ -43,6 +45,7 @@ type Store = {
   tickets: Scoped<Ticket>[];
   ticketUpdates: TicketUpdate[];
   invites: PortalInvite[];
+  setupTokens: PortalSetupToken[];
   /**
    * Floorplans, referrals and owner details hang off the customer rather than
    * the project, and the demo has one customer, so they stay unscoped. Worth
@@ -70,6 +73,7 @@ function createStore(): Store {
     tickets: tag(seed.tickets),
     ticketUpdates: seed.ticketUpdates,
     invites: [],
+    setupTokens: [],
     floorplans: seed.floorplans,
     referrals: seed.referrals,
     ownerInfo: seed.ownerInfo,
@@ -82,6 +86,11 @@ export const db: Store = globalForStore.__apexStore ?? createStore();
 globalForStore.__apexStore = db;
 
 export const isStaff = (role: Role) => role !== "CUSTOMER";
+
+const nowIso = () => new Date().toISOString().slice(0, 19);
+
+/** Opaque, unguessable, and URL-safe. */
+const newToken = () => crypto.randomUUID().replace(/-/g, "");
 
 /* ------------------------------------------------------------------ reads */
 
@@ -442,28 +451,6 @@ export function escalateTicket(id: string) {
 }
 
 /** Everyone who can own a ticket: project managers and admins. */
-/**
- * Clears the temporary password the welcome email carried.
- *
- * Returns an error string rather than throwing so the form can show it inline.
- */
-export function setOwnPassword(
-  userId: string,
-  password: string,
-): { error?: string } {
-  const user = db.users.find((u) => u.id === userId);
-  if (!user) return { error: "That account no longer exists." };
-  if (password.length < 8) {
-    return { error: "Use at least 8 characters." };
-  }
-  if (password === user.password) {
-    return { error: "Choose something other than the temporary password." };
-  }
-  user.password = password;
-  user.mustChangePassword = false;
-  return {};
-}
-
 export const getAssignableUsers = () => db.users.filter((u) => isStaff(u.role));
 
 /** Pass undefined to put a ticket back in the unassigned pile. */
@@ -500,35 +487,97 @@ export function recordInvite(input: {
   projectId: string;
   subject: string;
   loginEmail: string;
-  loginPassword: string;
   coordinatorName: string;
   coordinatorEmail: string;
   slots: string[];
   sentById: string;
-}): PortalInvite {
-  const invite: PortalInvite = {
-    id: `inv-${Date.now()}`,
-    ...input,
-    slots: input.slots.filter((s) => s.trim()),
-    sentAt: new Date().toISOString().slice(0, 19),
-  };
-  // Sending is what makes the credentials real. Up to this point the client
-  // has an account nobody has told them about, so the temporary password only
-  // starts working at the moment it is put in front of them — and it lands
-  // them on the change-password screen rather than the dashboard.
+}): { invite: PortalInvite; token: string } {
   const project = db.projects.find((p) => p.id === input.projectId);
   const client = db.users.find((u) => u.id === project?.customerId);
-  if (client) {
-    client.email = input.loginEmail;
-    client.password = input.loginPassword;
-    client.mustChangePassword = true;
+  if (!client) throw new Error("That project has no client account.");
+
+  client.email = input.loginEmail;
+
+  // Re-sending supersedes: any link still outstanding for this client stops
+  // working, so only the newest email is live.
+  for (const t of db.setupTokens) {
+    if (t.userId === client.id && !t.usedAt) t.expiresAt = nowIso();
   }
+
+  const stamp = Date.now();
+  const token = newToken();
+  db.setupTokens.push({
+    id: `tok-${stamp}`,
+    token,
+    userId: client.id,
+    projectId: input.projectId,
+    createdAt: nowIso(),
+    expiresAt: new Date(stamp + SETUP_LINK_HOURS * 3600_000)
+      .toISOString()
+      .slice(0, 19),
+  });
+
+  const invite: PortalInvite = {
+    id: `inv-${stamp}`,
+    ...input,
+    slots: input.slots.filter((s) => s.trim()),
+    sentAt: nowIso(),
+    tokenId: `tok-${stamp}`,
+  };
 
   // One per project: re-sending replaces the record rather than stacking.
   db.invites = db.invites.filter((i) => i.projectId !== input.projectId);
   db.invites.push(invite);
-  return invite;
+  return { invite, token };
 }
+
+export type SetupLinkState =
+  | { state: "VALID"; userId: string; email: string; name: string }
+  | { state: "USED" }
+  | { state: "EXPIRED" }
+  | { state: "UNKNOWN" };
+
+/**
+ * Checks a setup link WITHOUT consuming it.
+ *
+ * Deliberately read-only: a mail gateway that follows the link to scan it must
+ * not be able to burn the client's only way in.
+ */
+export function readSetupToken(token: string): SetupLinkState {
+  const row = db.setupTokens.find((t) => t.token === token);
+  if (!row) return { state: "UNKNOWN" };
+  if (row.usedAt) return { state: "USED" };
+  if (row.expiresAt <= nowIso()) return { state: "EXPIRED" };
+
+  const user = db.users.find((u) => u.id === row.userId);
+  if (!user) return { state: "UNKNOWN" };
+  return { state: "VALID", userId: user.id, email: user.email, name: user.name };
+}
+
+/** Sets the password and burns the link. The only place that marks it used. */
+export function usePortalSetupToken(
+  token: string,
+  password: string,
+): { error?: string; userId?: string } {
+  const check = readSetupToken(token);
+  if (check.state === "USED") {
+    return { error: "This link has already been used. Sign in instead." };
+  }
+  if (check.state === "EXPIRED") {
+    return { error: "This link has expired. Ask your coordinator for a new one." };
+  }
+  if (check.state === "UNKNOWN") return { error: "That link is not valid." };
+  if (password.length < 8) return { error: "Use at least 8 characters." };
+
+  const row = db.setupTokens.find((t) => t.token === token)!;
+  const user = db.users.find((u) => u.id === row.userId)!;
+  user.password = password;
+  row.usedAt = nowIso();
+  return { userId: user.id };
+}
+
+export const getSetupTokenById = (id: string) =>
+  db.setupTokens.find((t) => t.id === id);
 
 /* --------------------------------------------------------------- projects */
 

@@ -10,6 +10,7 @@ import {
   MIN_SLOTS,
   PORTAL_AREAS,
   PORTAL_URL,
+  SETUP_LINK_HOURS,
   SENDER,
   renderHtml,
   subjectFor,
@@ -20,16 +21,14 @@ const INPUT =
 const LABEL =
   "mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-3";
 
-/** Readable, unambiguous: no l/1/O/0, and grouped so it can be read aloud. */
-function generatePassword(): string {
-  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-  const pick = (n: number) =>
-    Array.from(
-      { length: n },
-      () => alphabet[Math.floor(Math.random() * alphabet.length)],
-    ).join("");
-  return `${pick(4)}-${pick(4)}-${pick(4)}`;
-}
+/**
+ * Stand-in for the preview only.
+ *
+ * The real token is minted server-side when the email is sent, so there is
+ * nothing to show here that would still be valid — and nothing a coordinator
+ * could usefully edit.
+ */
+const PREVIEW_SETUP_URL = `${PORTAL_URL}/set-password?token=0000`;
 
 export function InviteForm({
   projectId,
@@ -52,7 +51,6 @@ export function InviteForm({
   // something to re-decide per send.
   const subject = subjectFor(address);
   const [loginEmail, setLoginEmail] = useState(defaults.loginEmail);
-  const [loginPassword, setLoginPassword] = useState(generatePassword);
   const [coordinatorName, setCoordinatorName] = useState(
     defaults.coordinatorName,
   );
@@ -68,7 +66,6 @@ export function InviteForm({
   const filledSlots = slots.filter((s) => s.trim());
   const ready =
     loginEmail.trim() !== "" &&
-    loginPassword.trim() !== "" &&
     coordinatorName.trim() !== "" &&
     coordinatorEmail.trim() !== "" &&
     filledSlots.length >= MIN_SLOTS;
@@ -79,7 +76,7 @@ export function InviteForm({
         clientName,
         address,
         loginEmail: loginEmail || "—",
-        loginPassword: loginPassword || "—",
+        setupUrl: PREVIEW_SETUP_URL,
         coordinatorName: coordinatorName || "—",
         coordinatorEmail: coordinatorEmail || "—",
         slots: filledSlots.length
@@ -90,7 +87,6 @@ export function InviteForm({
       clientName,
       address,
       loginEmail,
-      loginPassword,
       coordinatorName,
       coordinatorEmail,
       filledSlots.join("|"),
@@ -116,7 +112,6 @@ export function InviteForm({
           projectId,
           subject: subject.trim(),
           loginEmail: loginEmail.trim(),
-          loginPassword: loginPassword.trim(),
           coordinatorName: coordinatorName.trim(),
           coordinatorEmail: coordinatorEmail.trim(),
           slots: filledSlots,
@@ -188,27 +183,15 @@ export function InviteForm({
             />
           </label>
 
-          <label className="mt-4 block">
-            <span className={LABEL}>Temporary password</span>
-            <div className="flex gap-2">
-              <input
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                className={`${INPUT} font-mono`}
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setLoginPassword(generatePassword())}
-                className="flex-none rounded-xl border border-line bg-surface2 px-4 text-[13px] font-medium text-ink-2 transition hover:border-gold/30 hover:text-ink"
-              >
-                New
-              </button>
+          <div className="mt-4 rounded-xl border border-line bg-surface2 px-4 py-3">
+            <div className="text-[12.5px] leading-relaxed text-ink-2">
+              No password is sent. The email carries a single-use link that
+              lets them choose their own, good for {SETUP_LINK_HOURS} hours.
             </div>
-            <span className="mt-1.5 block text-[12px] text-ink-3">
-              The email asks them to change it on first sign-in.
-            </span>
-          </label>
+            <div className="mt-1.5 text-[12px] text-ink-3">
+              Sending again replaces any link still outstanding.
+            </div>
+          </div>
         </section>
 
         <section className="rounded-[22px] border border-line bg-surface p-6">

@@ -8,8 +8,6 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
   const user = getSessionUser();
   if (!user) redirect("/login");
   if (user.role !== "CUSTOMER") redirect("/admin");
-  // The real control. Hiding the portal in the UI would not be one.
-  if (user.mustChangePassword) redirect("/set-password");
 
   const project = getProjectForCustomer(user.id);
   if (!project) redirect("/login");

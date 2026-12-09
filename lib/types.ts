@@ -30,13 +30,6 @@ export interface User {
   phone?: string;
   /** Password is stored in plain text on purpose: this is a mock, offline demo. */
   password: string;
-  /**
-   * Set when a coordinator sends the welcome email with a temporary password.
-   * The portal will not let the account go anywhere else until it is cleared,
-   * which is what makes the email's promise ("you will be asked to choose your
-   * own password") true rather than a suggestion.
-   */
-  mustChangePassword?: boolean;
 }
 
 /**
@@ -244,11 +237,31 @@ export interface PortalInvite {
   /** Everything below was typed by the coordinator, bar the timestamps. */
   subject: string;
   loginEmail: string;
-  /** Stored only so the record shows what was sent. See docs for the caveat. */
-  loginPassword: string;
   coordinatorName: string;
   coordinatorEmail: string;
   slots: string[];
   sentAt: string;
   sentById: string;
+  /** The setup link this email carried, so the card can report on it. */
+  tokenId: string;
+}
+
+/**
+ * A single-use link for choosing a portal password.
+ *
+ * Replaces emailing a temporary password: nothing usable is left sitting in
+ * the client's mailbox once this expires.
+ *
+ * Note `usedAt` is set when a password is actually chosen, NOT on first
+ * request of the page. Corporate mail gateways follow links to scan them, and
+ * a token burned by a scanner would lock out the very client it was sent to.
+ */
+export interface PortalSetupToken {
+  id: string;
+  token: string;
+  userId: string;
+  projectId: string;
+  createdAt: string;
+  expiresAt: string;
+  usedAt?: string;
 }

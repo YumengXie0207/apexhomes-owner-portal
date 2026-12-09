@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PORTAL_URL } from "@/lib/invite";
 import { getSessionUser } from "@/lib/auth";
 import * as store from "@/lib/store";
 import type {
@@ -190,12 +191,23 @@ export async function sendPortalInvite(input: {
   projectId: string;
   subject: string;
   loginEmail: string;
-  loginPassword: string;
   coordinatorName: string;
   coordinatorEmail: string;
   slots: string[];
 }) {
   const user = requireStaff();
-  store.recordInvite({ ...input, sentById: user.id });
+  const { invite, token } = store.recordInvite({ ...input, sentById: user.id });
+
+  // The token is minted here, never in the browser, and this is the one moment
+  // it exists in the clear. Handing it to the mail provider is all that is
+  // left to wire up:
+  //
+  //   await resend.emails.send(renderInvite({ ...input, setupUrl }))
+  //
+  // See docs/portal-invite-email.md §6.
+  const setupUrl = `${PORTAL_URL}/set-password?token=${token}`;
+
   revalidatePath("/admin", "layout");
+  // Returned so the demo can show the link that would have been emailed.
+  return { setupUrl, sentAt: invite.sentAt };
 }

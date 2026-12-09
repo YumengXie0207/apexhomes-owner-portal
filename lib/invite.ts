@@ -29,6 +29,14 @@ export const UTM = "utm_source=portal&utm_medium=email&utm_campaign=portal_welco
 /** How long the design call runs, stated so clients can plan around it. */
 export const CALL_DURATION = "about 90 minutes";
 
+/**
+ * How long the setup link stays good for.
+ *
+ * Lives here rather than in the store because the email quotes it, and a
+ * number the client reads must be the number the server enforces.
+ */
+export const SETUP_LINK_HOURS = 24;
+
 export const MIN_SLOTS = 3;
 export const MAX_SLOTS = 5;
 
@@ -76,8 +84,8 @@ export interface InviteInput {
   address: string;
   /** The client's portal sign-in address. */
   loginEmail: string;
-  /** Temporary password. The portal forces a change on first sign-in. */
-  loginPassword: string;
+  /** Single-use link to choose a password. Nothing usable outlives it. */
+  setupUrl: string;
   coordinatorName: string;
   coordinatorEmail: string;
   /** Three to five proposed call times, as the coordinator wrote them. */
@@ -129,13 +137,15 @@ If none of them work, reply and say so — we will find another time.
 
 Everything about your build in one place.
 
-Sign in at ${PORTAL_URL}
+Choose your password here — the link works for ${SETUP_LINK_HOURS} hours:
 
-  Portal              ${PORTAL_URL}
-  Email               ${input.loginEmail}
-  Temporary password  ${input.loginPassword}
+${input.setupUrl}
 
-You will be asked to choose your own password the first time you sign in.
+  Portal   ${PORTAL_URL}
+  Email    ${input.loginEmail}
+
+If the link has expired by the time you get to it, just reply and we will
+send another.
 
 What you will find inside — it is early, so some of these fill up as we go:
 
@@ -236,7 +246,7 @@ export function renderHtml(input: InviteInput): string {
 
 <!-- Preheader (hidden) -->
 <div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#FFF8EC;">
-  Site verification is done. Pick a time for your design call, and here is your portal login.
+  Site verification is done. Pick a time for your design call, and set up your portal sign-in.
   &#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
 </div>
 
@@ -325,16 +335,25 @@ ${sectionHeading("Step Two", "Your Apex Homes portal")}
             </td>
           </tr>
           <tr>
-            <td class="cred-label" width="150" style="padding:0 0 10px 0; font-family:${SERIF}; font-size:14px; color:#666666;">Email</td>
-            <td class="cred-value" style="padding:0 0 10px 0; font-family:${SERIF}; font-size:15px; font-weight:600; color:#000000;">${esc(input.loginEmail)}</td>
-          </tr>
-          <tr>
-            <td class="cred-label" width="150" style="padding:0; font-family:${SERIF}; font-size:14px; color:#666666;">Temporary password</td>
-            <td class="cred-value" style="padding:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:15px; font-weight:600; color:#000000;">${esc(input.loginPassword)}</td>
+            <td class="cred-label" width="150" style="padding:0; font-family:${SERIF}; font-size:14px; color:#666666;">Email</td>
+            <td class="cred-value" style="padding:0; font-family:${SERIF}; font-size:15px; font-weight:600; color:#000000;">${esc(input.loginEmail)}</td>
           </tr>
         </tbody></table>
+
+        <!--
+          A link, not a password. bgcolor sits on the cell rather than the
+          anchor because Outlook drops padding on an anchor but honours a
+          table cell, so the button is a button everywhere.
+        -->
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin-top:18px;"><tbody><tr>
+          <td align="center" bgcolor="#4C6A2A" style="border-radius:6px;">
+            <a href="${esc(input.setupUrl)}" target="_blank" style="display:inline-block; padding:13px 26px; border-radius:6px; font-family:${SERIF}; font-size:16px; font-weight:600; color:#FFFFFF; text-decoration:none;">Choose your password</a>
+          </td>
+        </tr></tbody></table>
+
         <p style="margin:14px 0 0 0; font-family:${SERIF}; font-size:14px; line-height:1.5; color:#666666;">
-          You will be asked to choose your own password the first time you sign in.
+          The link works for ${SETUP_LINK_HOURS} hours. If it has expired by the
+          time you get to it, reply and we will send another.
         </p>
       </td></tr></tbody>
     </table>

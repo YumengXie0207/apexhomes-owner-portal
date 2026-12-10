@@ -3,7 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { Icon } from "@/components/icons";
-import { addDocument, setMilestoneStatus, setPaymentStatus } from "@/app/actions";
+import {
+  addDocument,
+  setMilestoneDate,
+  setMilestoneStatus,
+  setPaymentDueDate,
+  setPaymentStatus,
+} from "@/app/actions";
 import type { DocStatus, MilestoneStatus, PaymentStatus } from "@/lib/types";
 
 const MILESTONE_OPTIONS: MilestoneStatus[] = [
@@ -53,6 +59,77 @@ function StatusSelect({
         ▾
       </span>
     </div>
+  );
+}
+
+/**
+ * Every date in this project is typed, never derived. Delivery dates are not
+ * ours to predict, and a draw is invoiced after the stage lands — so an empty
+ * box means "not known yet", which is a true thing to show, and a guessed date
+ * would not be.
+ */
+function DateInput({
+  value,
+  label,
+  onChange,
+}: {
+  value?: string;
+  label: string;
+  onChange: (next: string | undefined) => Promise<void>;
+}) {
+  const [busy, startTransition] = useTransition();
+  const router = useRouter();
+
+  return (
+    <input
+      type="date"
+      aria-label={label}
+      title={label}
+      value={value ?? ""}
+      disabled={busy}
+      onChange={(e) => {
+        const next = e.target.value || undefined;
+        startTransition(async () => {
+          try {
+            await onChange(next);
+          } finally {
+            router.refresh();
+          }
+        });
+      }}
+      className={`rounded-lg border bg-surface2 px-2.5 py-2 text-[13px] text-ink outline-none transition focus:border-gold/40 disabled:opacity-50 ${
+        value ? "border-line" : "border-dashed border-lineStrong text-ink-3"
+      }`}
+    />
+  );
+}
+
+export function MilestoneDate({
+  id,
+  date,
+  status,
+}: {
+  id: string;
+  date?: string;
+  status: MilestoneStatus;
+}) {
+  const upcoming = status === "UPCOMING" || status === "BLOCKED";
+  return (
+    <DateInput
+      value={date}
+      label={upcoming ? "Expected date" : "Actual date"}
+      onChange={(next) => setMilestoneDate({ milestoneId: id, date: next })}
+    />
+  );
+}
+
+export function PaymentDueDate({ id, dueDate }: { id: string; dueDate?: string }) {
+  return (
+    <DateInput
+      value={dueDate}
+      label="Due date — set this when you invoice the draw"
+      onChange={(next) => setPaymentDueDate({ paymentId: id, dueDate: next })}
+    />
   );
 }
 

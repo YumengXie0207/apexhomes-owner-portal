@@ -3,13 +3,15 @@ import { notFound } from "next/navigation";
 import {
   AddDocForm,
   MilestoneControl,
+  MilestoneDate,
   PaymentControl,
+  PaymentDueDate,
 } from "@/components/admin-controls";
 import { PortalAccessCard } from "@/components/portal-access-card";
 import { TicketQueue } from "@/components/ticket-queue";
 import { Icon } from "@/components/icons";
 import { getSessionUser } from "@/lib/auth";
-import { formatDate, formatDateOr, money } from "@/lib/format";
+import { formatDate, money } from "@/lib/format";
 import {
   getBilling,
   getDocs,
@@ -17,6 +19,7 @@ import {
   getPayments,
   getProgress,
   getProjectById,
+  getSchedules,
   getUserById,
 } from "@/lib/store";
 import type { DocStatus } from "@/lib/types";
@@ -47,11 +50,17 @@ export default function AdminProjectPage({
   const billing = getBilling(project.id);
   const progress = getProgress(project.id);
 
-  // Grouped by schedule, then in draw order. These used to interleave on draw
-  // number, which put the main contract's D1 next to a change order's D1 and
-  // read as a duplicate row — harmless at six draws, confusing at nine.
+  // Grouped by schedule, in the schedules' own order so the main contract
+  // leads, then in draw order. These used to interleave on draw number, which
+  // put the main contract's D1 next to a change order's D1 and read as a
+  // duplicate row — harmless at six draws, confusing at nine.
+  const scheduleRank = new Map(
+    getSchedules(project.id).map((schedule, index) => [schedule.id, index]),
+  );
   const payments = getPayments(project.id).sort(
-    (a, b) => a.scheduleId.localeCompare(b.scheduleId) || a.draw - b.draw,
+    (a, b) =>
+      (scheduleRank.get(a.scheduleId) ?? 99) -
+        (scheduleRank.get(b.scheduleId) ?? 99) || a.draw - b.draw,
   );
 
   return (
@@ -115,14 +124,22 @@ export default function AdminProjectPage({
                     </div>
                     <div className="text-[11.5px] text-ink-3">
                       {milestone.status === "COMPLETED"
-                        ? `Done ${formatDateOr(milestone.date, "—")}`
+                        ? "Completed on"
                         : milestone.status === "IN_PROGRESS"
-                          ? `Started ${formatDateOr(milestone.date, "—")}`
-                          : milestone.estDate
-                            ? `Est. ${formatDate(milestone.estDate)}`
-                            : "Not scheduled yet"}
+                          ? "Started on"
+                          : "Expected"}
                     </div>
                   </div>
+                  <MilestoneDate
+                    id={milestone.id}
+                    status={milestone.status}
+                    date={
+                      milestone.status === "UPCOMING" ||
+                      milestone.status === "BLOCKED"
+                        ? milestone.estDate
+                        : milestone.date
+                    }
+                  />
                   <MilestoneControl id={milestone.id} status={milestone.status} />
                 </div>
               ))}
@@ -147,11 +164,10 @@ export default function AdminProjectPage({
                     <div className="text-[11.5px] text-ink-3">
                       {money(payment.amount)}
                       {payment.percent > 0 ? ` · ${payment.percent}%` : " · fixed fee"}
-                      {payment.dueDate
-                        ? ` · due ${formatDate(payment.dueDate)}`
-                        : " · no date set"}
+                      {payment.dueDate ? " · due" : " · no due date yet"}
                     </div>
                   </div>
+                  <PaymentDueDate id={payment.id} dueDate={payment.dueDate} />
                   <PaymentControl id={payment.id} status={payment.status} />
                 </div>
               ))}

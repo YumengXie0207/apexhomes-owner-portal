@@ -91,6 +91,26 @@ export async function setPaymentStatus(input: {
   revalidatePath("/", "layout");
 }
 
+export async function setPaymentDueDate(input: {
+  paymentId: string;
+  dueDate: string | undefined;
+}) {
+  requireStaff();
+  store.updatePaymentDueDate(input.paymentId, input.dueDate);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
+export async function setMilestoneDate(input: {
+  milestoneId: string;
+  date: string | undefined;
+}) {
+  requireStaff();
+  store.updateMilestoneDate(input.milestoneId, input.date);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
 export async function addDocument(input: {
   projectId: string;
   name: string;

@@ -306,6 +306,33 @@ export function updatePaymentStatus(id: string, status: PaymentStatus) {
   if (payment) payment.status = status;
 }
 
+/**
+ * Draws are paid after the stage is delivered, and delivery dates are not
+ * something anyone here controls, so no due date is ever computed — staff
+ * type it in when they invoice. Clearing it puts the draw back to having no
+ * date, which is what Billing and Pending Actions read as "not invoiced yet".
+ */
+export function updatePaymentDueDate(id: string, dueDate: string | undefined) {
+  const payment = db.payments.find((p) => p.id === id);
+  if (payment) payment.dueDate = dueDate || undefined;
+}
+
+/**
+ * One date per milestone, and which field it lands in follows the status —
+ * exactly how the row reads it back. An upcoming phase has a forecast, a
+ * started or finished one has a real date.
+ */
+export function updateMilestoneDate(id: string, value: string | undefined) {
+  const milestone = db.milestones.find((m) => m.id === id);
+  if (!milestone) return;
+  const date = value || undefined;
+  if (milestone.status === "UPCOMING" || milestone.status === "BLOCKED") {
+    milestone.estDate = date;
+  } else {
+    milestone.date = date;
+  }
+}
+
 export function addDoc(input: {
   projectId: string;
   name: string;

@@ -48,8 +48,15 @@ shows them as "—", and Pending Actions does not chase an undated draw, because
 asking a client to pay before the triggering event is the same mistake as
 invoicing before it.
 
-Staff set the date when they invoice. What that date should be is question 2
-below, and it is the one answer the whole of Track A waits on.
+Staff type it on the project page, in the box beside each draw. What that date
+should be is question 2 below, and it is the one answer the whole of Track A
+waits on.
+
+The same applies to milestones. Delivery dates here are not predictable, so no
+date is ever derived from a status change: each phase has its own box, holding
+a forecast while it is upcoming and the real date once it has started or
+finished. Marking a phase complete does not stamp today's date on it — the
+person who knows when it actually happened types it.
 
 ## 2. Two tracks that never mix
 

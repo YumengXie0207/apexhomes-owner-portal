@@ -58,6 +58,23 @@ a forecast while it is upcoming and the real date once it has started or
 finished. Marking a phase complete does not stamp today's date on it — the
 person who knows when it actually happened types it.
 
+### Change orders are a schedule of their own
+
+**Assumed, not confirmed — see question 9.** A project has the contract's draw
+schedule and, separately, one schedule per change order. They are kept apart
+everywhere: two sections on the client's Billing page, two blocks on the staff
+project page, each with its own total.
+
+They have to be. Every schedule numbers its draws from 1, so a merged list
+shows two rows called Draw 1 with nothing to tell them apart — and the two are
+not the same kind of money. The contract draws are the schedule the client
+signed. A change order is work they added afterwards, quoted and approved on
+its own, and a client reading one blended total sees a contract that appears to
+have changed size.
+
+This also decides the emails: a change order invoice is A6, not A1, and it says
+which change order it belongs to in the subject line.
+
 ## 2. Two tracks that never mix
 
 **Money** — invoice, receipt, reminder. One action, no narrative.
@@ -276,3 +293,10 @@ have answers, they change the design above.
 8. **Existing templates.** Anything already staged for invoices, receipts or
    overdue notices — those come with wording that has survived real clients,
    and they should drive the copy rather than the other way round.
+9. **Change orders vs the contract schedule.** The portal currently treats them
+   as two separate schedules, shown apart on both the client and staff pages,
+   and never adds them into one contract figure. Is that how the business
+   treats them? Specifically: does a change order get invoiced on its own, or
+   is it folded into the next contract draw? Is it paid on its own terms? And
+   does the client sign something per change order before it is billed? The
+   answer decides whether the separation stands or the two merge.

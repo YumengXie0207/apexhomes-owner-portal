@@ -19,6 +19,7 @@ import {
   getPayments,
   getProgress,
   getProjectById,
+  getScheduleTotals,
   getSchedules,
   getUserById,
 } from "@/lib/store";
@@ -50,18 +51,7 @@ export default function AdminProjectPage({
   const billing = getBilling(project.id);
   const progress = getProgress(project.id);
 
-  // Grouped by schedule, in the schedules' own order so the main contract
-  // leads, then in draw order. These used to interleave on draw number, which
-  // put the main contract's D1 next to a change order's D1 and read as a
-  // duplicate row — harmless at six draws, confusing at nine.
-  const scheduleRank = new Map(
-    getSchedules(project.id).map((schedule, index) => [schedule.id, index]),
-  );
-  const payments = getPayments(project.id).sort(
-    (a, b) =>
-      (scheduleRank.get(a.scheduleId) ?? 99) -
-        (scheduleRank.get(b.scheduleId) ?? 99) || a.draw - b.draw,
-  );
+  const schedules = getSchedules(project.id);
 
   return (
     <div className="py-2">
@@ -148,29 +138,61 @@ export default function AdminProjectPage({
 
           <section className="card">
             <h3 className="mb-4 font-display text-lg font-medium">Draw Schedule</h3>
-            <div className="space-y-1.5">
-              {payments.map((payment) => (
-                <div
-                  key={payment.id}
-                  className="flex items-center gap-3 rounded-xl border border-line bg-surface2/50 px-3.5 py-2.5"
-                >
-                  <span className="font-display text-sm font-semibold text-gold">
-                    D{payment.draw}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px] font-medium">
-                      {payment.milestone}
+            {/*
+              One block per schedule, never one merged list. The contract and
+              every change order number their draws from 1, so a flat list puts
+              two rows called D1 side by side with nothing to tell them apart —
+              and they are not the same kind of money. The contract draws are
+              the signed schedule; a change order is work the client added
+              later, approved and billed on its own.
+            */}
+            <div className="space-y-6">
+              {schedules.map((schedule) => {
+                const totals = getScheduleTotals(project.id, schedule.id);
+                return (
+                  <div key={schedule.id}>
+                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-display text-[15px] font-medium text-ink">
+                          {schedule.name}
+                        </h4>
+                        <span className="badge border border-gold/25 bg-gold/12 text-gold-deep">
+                          {schedule.kind === "MAIN" ? "Main Contract" : "Change Order"}
+                        </span>
+                      </div>
+                      <div className="text-[12px] text-ink-2">
+                        {money(totals.paid)} paid · {money(totals.total)} total
+                      </div>
                     </div>
-                    <div className="text-[11.5px] text-ink-3">
-                      {money(payment.amount)}
-                      {payment.percent > 0 ? ` · ${payment.percent}%` : " · fixed fee"}
-                      {payment.dueDate ? " · due" : " · no due date yet"}
+                    <div className="space-y-1.5">
+                      {getPayments(project.id, schedule.id).map((payment) => (
+                        <div
+                          key={payment.id}
+                          className="flex items-center gap-3 rounded-xl border border-line bg-surface2/50 px-3.5 py-2.5"
+                        >
+                          <span className="font-display text-sm font-semibold text-gold">
+                            D{payment.draw}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-[14px] font-medium">
+                              {payment.milestone}
+                            </div>
+                            <div className="text-[11.5px] text-ink-3">
+                              {money(payment.amount)}
+                              {payment.percent > 0
+                                ? ` · ${payment.percent}%`
+                                : " · fixed fee"}
+                              {payment.dueDate ? " · due" : " · no due date yet"}
+                            </div>
+                          </div>
+                          <PaymentDueDate id={payment.id} dueDate={payment.dueDate} />
+                          <PaymentControl id={payment.id} status={payment.status} />
+                        </div>
+                      ))}
                     </div>
                   </div>
-                  <PaymentDueDate id={payment.id} dueDate={payment.dueDate} />
-                  <PaymentControl id={payment.id} status={payment.status} />
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 

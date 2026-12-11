@@ -28,6 +28,21 @@ export default function PaymentsPage() {
   const billing = getBilling(project.id);
   const awaiting = getAwaitingApproval(project.id);
 
+  // The contract and the change orders are kept apart everywhere on this page.
+  // They are not the same money: one is the schedule the client signed, the
+  // other is work they added later. Blending them into a single figure makes
+  // the contract look like it changed size.
+  const contractTotal = schedules
+    .filter((s) => s.kind === "MAIN")
+    .reduce((sum, s) => sum + s.total, 0);
+  const changeOrders = schedules.filter((s) => s.kind === "CHANGE_ORDER");
+  const changeOrderTotal = changeOrders.reduce((sum, s) => sum + s.total, 0);
+  // Draw numbers restart in every schedule, so "Draw 2" alone is ambiguous as
+  // soon as a change order exists.
+  const awaitingSchedule = awaiting
+    ? schedules.find((s) => s.id === awaiting.scheduleId)
+    : undefined;
+
   return (
     <div className="py-6">
       <div className="stagger">
@@ -54,8 +69,11 @@ export default function PaymentsPage() {
             {money(billing.total)}
           </div>
           <div className="text-[13px] text-ink-2">
-            {schedules.length} schedule{schedules.length === 1 ? "" : "s"}{" · "}
-            {project.spec}
+            {changeOrders.length > 0
+              ? `Contract ${money(contractTotal)} · ${changeOrders.length} change order${
+                  changeOrders.length === 1 ? "" : "s"
+                } ${money(changeOrderTotal)}`
+              : project.spec}
           </div>
           <div className="my-5 h-[9px] overflow-hidden rounded-full bg-surface3">
             <div
@@ -82,7 +100,12 @@ export default function PaymentsPage() {
               <div className="font-display text-[32px] font-semibold text-ink">
                 {money(awaiting.amount)}
               </div>
-              <div className="mt-1.5 text-[13.5px] text-ink-2">
+              {awaitingSchedule && (
+                <div className="mt-1.5 text-[12px] font-medium uppercase tracking-[0.1em] text-gold-deep">
+                  {awaitingSchedule.name}
+                </div>
+              )}
+              <div className="mt-1 text-[13.5px] text-ink-2">
                 Draw {awaiting.draw} · {awaiting.milestone}
                 {awaiting.percent > 0 ? ` (${awaiting.percent}%)` : ""}
               </div>

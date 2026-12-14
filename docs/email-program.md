@@ -75,6 +75,37 @@ have changed size.
 This also decides the emails: a change order invoice is A6, not A1, and it says
 which change order it belongs to in the subject line.
 
+### The nine draws are the nine milestone emails
+
+Checked against the operations team's own *Milestone Achieved Template*
+(Lark wiki, `K9ogwdo8liW7fzkn3D4lrDHDgl3`). All nine match, in order, with only
+wording differences:
+
+| # | Contract / portal | Template |
+|---|---|---|
+| 1 | Apex Homes Contract Execution | Contract Execution |
+| 2 | Apex Homes Design Confirmation Letter Issuance | Design Confirmation Letter Issued |
+| 3 | Submission of Building Permit Application | Submission of Building Permit Application |
+| 4 | City Official Building Permit Approved | City Official Building Permit Approved |
+| 5 | Construction Mobilization — Pre-Construction Ready | Construction Mobilization, Pre-Construction Ready |
+| 6 | Building Inspection — Framing Approved | Building Inspection, Framing Approved |
+| 7 | Building Inspection — MEP Approved | Building Inspection, MEP Approved |
+| 8 | Interior Finishing Substantially Complete | Interior Finishing Substantially Complete |
+| 9 | All Building Inspections Approved | Project Completion, All Building Inspections Approved |
+
+So the staged templates become B1, and the two-track split above is not a
+design choice — the team already works this way. Five of the nine say, in so
+many words, that the invoice is a separate message: *"Our Billing Team will
+send you the invoice for this milestone shortly."* The progress email never
+carries the money.
+
+Four of them say nothing about an invoice at all: 1, 3, 5 and 9 — and three of
+those carry a draw (2.5%, 10% and 5%). That is question 10.
+
+The templates also settle numbers the drafts above had to guess: the City's
+first review round runs about 21 business days (M3), the design package takes
+4–5 weeks (M2), and construction prep takes 2–3 weeks (M5).
+
 ## 2. Two tracks that never mix
 
 **Money** — invoice, receipt, reminder. One action, no narrative.
@@ -300,3 +331,17 @@ have answers, they change the design above.
    is it folded into the next contract draw? Is it paid on its own terms? And
    does the client sign something per change order before it is billed? The
    answer decides whether the separation stands or the two merge.
+10. **Four milestones with a draw but no invoice line.** Milestones 3, 5 and 9
+   carry 2.5%, 10% and 5% in the contract, but their templates never mention an
+   Apex invoice — unlike 2, 4, 6, 7 and 8, which all do. Milestone 1 mentions
+   none either, which fits the theory that the $1,000 is collected at signing.
+   Is the template incomplete, or are those draws billed another way?
+11. **"Milestone" means two different things.** The templates number nine
+   milestones; the portal's Milestones page lists sixteen construction phases.
+   A client who reads "Milestone 6 complete" and opens the portal finds Framing
+   sitting at phase 8. One of the two has to be renamed, or the portal has to
+   show both numbers.
+12. **City fees in the email body.** Milestone 4's template puts the City's
+   payment instructions in the message. The rule in section 5 keeps payment
+   instructions out of emails, but that rule is about Apex's own bank details.
+   Confirm that City fees are the standing exception.

@@ -1,8 +1,10 @@
+import { CONTRACT_MILESTONES } from "./contract-milestones";
 import type {
   Doc,
   Floorplan,
   Message,
   Milestone,
+  MilestoneStatus,
   Payment,
   Project,
   Referral,
@@ -84,150 +86,53 @@ export const project: Project = {
   pmId: "user-marcus",
 };
 
-export const milestones: Milestone[] = [
+/**
+ * The demo project sits exactly where its draws sit: five milestones closed and
+ * paid, the sixth in flight. Billing and Milestones are two views of one
+ * contract table, so they cannot show the client different progress.
+ */
+const MILESTONE_STATE: {
+  status: MilestoneStatus;
+  date?: string;
+  estDate?: string;
+  note?: string;
+  /** How many of the milestone's work items are finished. */
+  tasksDone?: number;
+}[] = [
+  { status: "COMPLETED", date: "2025-03-03" },
+  { status: "COMPLETED", date: "2025-04-11" },
+  { status: "COMPLETED", date: "2025-05-02" },
+  { status: "COMPLETED", date: "2025-06-27" },
+  { status: "COMPLETED", date: "2025-07-18" },
   {
-    id: "ms-01",
-    order: 1,
-    name: "Contract Signed",
-    description: "Your project kicked off. Team assigned and onboarding complete.",
-    status: "COMPLETED",
-    date: "2025-03-03",
-  },
-  {
-    id: "ms-02",
-    order: 2,
-    name: "Design & Plans",
-    description:
-      "Architectural drawings and floor plans finalized and approved by you.",
-    status: "COMPLETED",
-    date: "2025-03-28",
-  },
-  {
-    id: "ms-03",
-    order: 3,
-    name: "Engineering & Title-24",
-    description:
-      "Structural engineering and California energy-compliance docs completed.",
-    status: "COMPLETED",
-    date: "2025-04-18",
-  },
-  {
-    id: "ms-04",
-    order: 4,
-    name: "Permit Submission",
-    description: "Your complete plan set was submitted to the City of San Jose.",
-    status: "COMPLETED",
-    date: "2025-04-25",
-  },
-  {
-    id: "ms-05",
-    order: 5,
-    name: "Permit Approval",
-    description:
-      "City reviewed and approved your plans. Cleared two rounds of comments.",
-    status: "COMPLETED",
-    date: "2025-06-20",
-    note: "Approved in 8 weeks — faster than the San Jose average.",
-  },
-  {
-    id: "ms-06",
-    order: 6,
-    name: "Site Preparation",
-    description: "Grading, utility markings and site layout completed. Ready to dig.",
-    status: "COMPLETED",
-    date: "2025-07-03",
-  },
-  {
-    id: "ms-07",
-    order: 7,
-    name: "Foundation",
-    description:
-      "Excavation, footings and slab poured, cured, and passed city inspection.",
-    status: "COMPLETED",
-    date: "2025-07-25",
-    note: "Passed inspection on the first visit.",
-  },
-  {
-    id: "ms-08",
-    order: 8,
-    name: "Framing",
-    description:
-      "Wall framing is up; roof framing and sheathing now underway. Framing inspection scheduled next.",
     status: "IN_PROGRESS",
-    date: "2025-07-28",
-    note: "Roof framing underway · framing inspection scheduled Aug 15.",
+    date: "2025-07-25",
+    estDate: "2025-08-29",
+    note: "Wall framing is up; roof framing and sheathing now underway. Framing inspection scheduled next.",
+    tasksDone: 1,
   },
-  {
-    id: "ms-09",
-    order: 9,
-    name: "Rough MEP",
-    description:
-      "Rough plumbing, electrical and HVAC installed, then rough inspections.",
-    status: "UPCOMING",
-    estDate: "2025-08-18",
-  },
-  {
-    id: "ms-10",
-    order: 10,
-    name: "Insulation & Drywall",
-    description:
-      "Insulation inspection, then drywall hung, taped and finished smooth.",
-    status: "UPCOMING",
-    estDate: "2025-09-08",
-  },
-  {
-    id: "ms-11",
-    order: 11,
-    name: "Interior Finishes",
-    description:
-      "Flooring, cabinets, countertops, tile and paint — your space gets its character.",
-    status: "UPCOMING",
-    estDate: "2025-09-22",
-  },
-  {
-    id: "ms-12",
-    order: 12,
-    name: "Exterior Finishes",
-    description: "Siding, stucco, exterior paint and final windows and doors.",
-    status: "UPCOMING",
-    estDate: "2025-10-20",
-  },
-  {
-    id: "ms-13",
-    order: 13,
-    name: "Final MEP & Fixtures",
-    description:
-      "Appliances, fixtures and panel hookup installed; utility meter set.",
-    status: "UPCOMING",
-    estDate: "2025-11-03",
-  },
-  {
-    id: "ms-14",
-    order: 14,
-    name: "Final City Inspection",
-    description: "The city walks the finished unit for final sign-off.",
-    status: "UPCOMING",
-    estDate: "2025-11-10",
-  },
-  {
-    id: "ms-15",
-    order: 15,
-    name: "Certificate of Occupancy",
-    description:
-      "The city issues your CO — your ADU is officially, legally habitable.",
-    status: "UPCOMING",
-    estDate: "2025-11-14",
-  },
-  {
-    id: "ms-16",
-    order: 16,
-    name: "Project Handoff",
-    description:
-      "Keys, warranty packet and a final walkthrough together. Welcome home.",
-    status: "UPCOMING",
-    estDate: "2025-11-15",
-  },
+  { status: "UPCOMING", estDate: "2025-09-19" },
+  { status: "UPCOMING", estDate: "2025-10-24" },
+  { status: "UPCOMING", estDate: "2025-11-14" },
 ];
+
+export const milestones: Milestone[] = CONTRACT_MILESTONES.map((def, index) => {
+  const state = MILESTONE_STATE[index];
+  const done =
+    state.tasksDone ?? (state.status === "COMPLETED" ? def.tasks.length : 0);
+  return {
+    id: `ms-${String(def.order).padStart(2, "0")}`,
+    order: def.order,
+    name: def.name,
+    description: def.description,
+    status: state.status,
+    date: state.date,
+    estDate: state.estDate,
+    note: state.note,
+    tasks: def.tasks.map((task, i) => ({ ...task, done: i < done })),
+  };
+});
+
 
 /** Most recent first — the "Recent updates" rail on the dashboard. */
 export const updates: Update[] = [
@@ -240,7 +145,7 @@ export const updates: Update[] = [
   {
     id: "up-3",
     date: "2025-07-03",
-    text: "Site Preparation completed — great progress!",
+    text: "Pre-construction assessment complete — preparing to break ground.",
   },
   {
     id: "up-4",
@@ -756,7 +661,7 @@ export const tickets: Ticket[] = [
       "My lender is asking for it. I could not find it under Documents.",
     category: "DESIGN_PERMITS",
     stage: "PRE_CONSTRUCTION",
-    milestoneName: "Permit Approval",
+    milestoneName: "City Official Building Permit Approved",
     priority: "NORMAL",
     status: "CLOSED",
     entryOk: false,
@@ -774,7 +679,7 @@ export const tickets: Ticket[] = [
       "It does not match any draw I recognise from the schedule. Probably my misreading, but I would rather check before the next payment.",
     category: "BILLING",
     stage: "PRE_CONSTRUCTION",
-    milestoneName: "Site Preparation",
+    milestoneName: "City Official Building Permit Approved",
     priority: "NORMAL",
     status: "CLOSED",
     entryOk: false,

@@ -43,6 +43,14 @@ export interface User {
  */
 export type Scoped<T> = T & { projectId: string };
 
+/** One "Service Provided" row of the contract, inside its milestone. */
+export interface MilestoneTask {
+  name: string;
+  /** The contract's own wording for the work. */
+  description: string;
+  done: boolean;
+}
+
 export interface Milestone {
   id: string;
   order: number;
@@ -55,6 +63,8 @@ export interface Milestone {
   estDate?: string;
   /** Short status line pinned under the milestone. */
   note?: string;
+  /** The work the contract puts inside this milestone. */
+  tasks: MilestoneTask[];
 }
 
 export interface Payment {

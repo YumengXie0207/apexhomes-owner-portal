@@ -6,7 +6,9 @@ import { Icon } from "@/components/icons";
 import {
   addDocument,
   setMilestoneDate,
+  setMilestoneNote,
   setMilestoneStatus,
+  setMilestoneTask,
   setPaymentDueDate,
   setPaymentStatus,
 } from "@/app/actions";
@@ -104,21 +106,114 @@ function DateInput({
   );
 }
 
-export function MilestoneDate({
+/**
+ * Both dates, always both. The forecast is what the team told the client; the
+ * actual is what happened. Keeping them side by side is the only way anyone
+ * sees the gap, and the gap is the thing worth knowing.
+ */
+export function MilestoneDates({
   id,
+  estDate,
   date,
-  status,
 }: {
   id: string;
+  estDate?: string;
   date?: string;
-  status: MilestoneStatus;
 }) {
-  const upcoming = status === "UPCOMING" || status === "BLOCKED";
   return (
-    <DateInput
-      value={date}
-      label={upcoming ? "Expected date" : "Actual date"}
-      onChange={(next) => setMilestoneDate({ milestoneId: id, date: next })}
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <label className="flex items-center gap-2 text-[11.5px] uppercase tracking-[0.1em] text-ink-3">
+        Expected
+        <DateInput
+          value={estDate}
+          label="Expected completion date"
+          onChange={(next) =>
+            setMilestoneDate({ milestoneId: id, field: "estDate", value: next })
+          }
+        />
+      </label>
+      <label className="flex items-center gap-2 text-[11.5px] uppercase tracking-[0.1em] text-ink-3">
+        Actual
+        <DateInput
+          value={date}
+          label="Actual completion date"
+          onChange={(next) =>
+            setMilestoneDate({ milestoneId: id, field: "date", value: next })
+          }
+        />
+      </label>
+    </div>
+  );
+}
+
+/** One work item of the contract, ticked off as it is done. */
+export function MilestoneTask({
+  id,
+  task,
+  done,
+}: {
+  id: string;
+  task: string;
+  done: boolean;
+}) {
+  const [busy, startTransition] = useTransition();
+  const router = useRouter();
+
+  return (
+    <label
+      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[12.5px] transition ${
+        done
+          ? "border-gold/30 bg-gold/[0.08] text-gold-deep"
+          : "border-line bg-surface text-ink-2 hover:border-gold/30"
+      } ${busy ? "opacity-50" : ""}`}
+    >
+      <input
+        type="checkbox"
+        checked={done}
+        disabled={busy}
+        onChange={(e) => {
+          const next = e.target.checked;
+          startTransition(async () => {
+            try {
+              await setMilestoneTask({ milestoneId: id, task, done: next });
+            } finally {
+              router.refresh();
+            }
+          });
+        }}
+        className="h-3.5 w-3.5 accent-[#4C6A2A]"
+      />
+      {task}
+    </label>
+  );
+}
+
+/** The one line the client reads under the milestone. */
+export function MilestoneNote({ id, note }: { id: string; note?: string }) {
+  const [value, setValue] = useState(note ?? "");
+  const [busy, startTransition] = useTransition();
+  const router = useRouter();
+
+  const save = () => {
+    if (value === (note ?? "")) return;
+    startTransition(async () => {
+      try {
+        await setMilestoneNote({ milestoneId: id, note: value });
+      } finally {
+        router.refresh();
+      }
+    });
+  };
+
+  return (
+    <input
+      value={value}
+      disabled={busy}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      placeholder="Progress note shown to the client — optional"
+      className="w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink outline-none transition focus:border-gold/40 disabled:opacity-50"
     />
   );
 }

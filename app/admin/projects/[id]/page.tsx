@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import {
   AddDocForm,
   MilestoneControl,
-  MilestoneDate,
+  MilestoneDates,
+  MilestoneNote,
+  MilestoneTask,
   PaymentControl,
   PaymentDueDate,
 } from "@/components/admin-controls";
@@ -103,34 +105,43 @@ export default function AdminProjectPage({
               {milestones.map((milestone) => (
                 <div
                   key={milestone.id}
-                  className="flex items-center gap-3 rounded-xl border border-line bg-surface2/50 px-3.5 py-2.5"
+                  className="rounded-xl border border-line bg-surface2/50 px-3.5 py-3"
                 >
-                  <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-surface3 text-[12px] font-semibold text-ink-2">
-                    {milestone.order}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px] font-medium">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-surface3 text-[12px] font-semibold text-ink-2">
+                      {milestone.order}
+                    </span>
+                    <div className="min-w-0 flex-1 truncate text-[14px] font-medium">
                       {milestone.name}
                     </div>
-                    <div className="text-[11.5px] text-ink-3">
-                      {milestone.status === "COMPLETED"
-                        ? "Completed on"
-                        : milestone.status === "IN_PROGRESS"
-                          ? "Started on"
-                          : "Expected"}
+                    <MilestoneControl id={milestone.id} status={milestone.status} />
+                  </div>
+
+                  <div className="mt-2.5 pl-10">
+                    <MilestoneDates
+                      id={milestone.id}
+                      estDate={milestone.estDate}
+                      date={milestone.date}
+                    />
+                    {/*
+                      The contract's own work items. Ticking them is how the
+                      client's milestone page shows progress inside a phase
+                      that can run for weeks.
+                    */}
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {milestone.tasks.map((task) => (
+                        <MilestoneTask
+                          key={task.name}
+                          id={milestone.id}
+                          task={task.name}
+                          done={task.done}
+                        />
+                      ))}
+                    </div>
+                    <div className="mt-2.5">
+                      <MilestoneNote id={milestone.id} note={milestone.note} />
                     </div>
                   </div>
-                  <MilestoneDate
-                    id={milestone.id}
-                    status={milestone.status}
-                    date={
-                      milestone.status === "UPCOMING" ||
-                      milestone.status === "BLOCKED"
-                        ? milestone.estDate
-                        : milestone.date
-                    }
-                  />
-                  <MilestoneControl id={milestone.id} status={milestone.status} />
                 </div>
               ))}
             </div>

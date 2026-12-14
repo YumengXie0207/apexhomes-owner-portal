@@ -336,11 +336,10 @@ have answers, they change the design above.
    Apex invoice — unlike 2, 4, 6, 7 and 8, which all do. Milestone 1 mentions
    none either, which fits the theory that the $1,000 is collected at signing.
    Is the template incomplete, or are those draws billed another way?
-11. **"Milestone" means two different things.** The templates number nine
-   milestones; the portal's Milestones page lists sixteen construction phases.
-   A client who reads "Milestone 6 complete" and opens the portal finds Framing
-   sitting at phase 8. One of the two has to be renamed, or the portal has to
-   show both numbers.
+11. ~~**"Milestone" means two different things.**~~ Settled: the portal's
+   sixteen invented phases are gone. It now carries the contract's nine
+   milestones, named as the contract and the templates name them, with the
+   contract's own work items inside each one.
 12. **City fees in the email body.** Milestone 4's template puts the City's
    payment instructions in the message. The rule in section 5 keeps payment
    instructions out of emails, but that rule is about Apex's own bank details.

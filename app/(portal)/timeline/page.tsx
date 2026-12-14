@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CompletedMilestones } from "@/components/completed-milestones";
 import { Icon } from "@/components/icons";
 import { formatDate, formatDateOr } from "@/lib/format";
@@ -64,6 +65,7 @@ function MilestoneRow({
 }) {
   const done = milestone.status === "COMPLETED";
   const running = milestone.status === "IN_PROGRESS";
+  const doneTasks = milestone.tasks.filter((task) => task.done).length;
 
   const timing = done
     ? `Completed · ${formatDateOr(milestone.date, "—")}`
@@ -99,8 +101,9 @@ function MilestoneRow({
         </span>
       )}
 
-      <div
-        className={`rounded-[16px] border p-5 transition ${
+      <Link
+        href={`/timeline/${milestone.order}`}
+        className={`block rounded-[16px] border p-5 transition hover:border-gold/40 hover:shadow-[0_2px_14px_rgba(36,46,26,.07)] ${
           running
             ? "border-gold/25 bg-gradient-to-br from-gold/[0.05] to-surface"
             : "border-line bg-surface"
@@ -134,7 +137,18 @@ function MilestoneRow({
             {milestone.note}
           </div>
         )}
-      </div>
+
+        {/*
+          The contract puts named work inside every milestone. Showing the count
+          here, and the work itself one click in, is what stops "Framing
+          Approved" from reading as a single opaque step.
+        */}
+        <div className="mt-3.5 flex items-center gap-1.5 text-[12.5px] font-medium text-gold-deep">
+          {doneTasks} of {milestone.tasks.length} item
+          {milestone.tasks.length === 1 ? "" : "s"} complete
+          <span aria-hidden>→</span>
+        </div>
+      </Link>
     </div>
   );
 }

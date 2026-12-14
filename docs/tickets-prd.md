@@ -168,8 +168,8 @@ virus scanning before this is more than a mock.
 Every ticket carries the stage the build was in when it was raised.
 
 **The owner is never asked for it.** They do not reliably know whether
-"Engineering & Title-24" is Design or Pre-Construction, and making them guess
-produces bad data and a worse form.
+"Submission of Building Permit Application" is Design or Pre-Construction, and
+making them guess produces bad data and a worse form.
 
 **Rule:** at creation, read the milestone currently `IN_PROGRESS` (falling back
 to the next `UPCOMING` one), map it, and **freeze** the result on the ticket.

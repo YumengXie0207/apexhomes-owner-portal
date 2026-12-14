@@ -43,11 +43,11 @@ export default function DashboardPage() {
             <Icon.home className="h-4 w-4 text-gold" />
             {current ? (
               <>
-                {" Phase "}
-                {current.order} — {current.name}
+                {" Milestone "}
+                {current.order} · {current.name}
               </>
             ) : (
-              " Phase — not started"
+              " Not started"
             )}
           </span>
           {project.active && (
@@ -72,7 +72,7 @@ export default function DashboardPage() {
           sub={`${formatYear(project.estCompletionAt)} · ~${daysLeft} days`}
         />
         <Stat
-          label="Phases Complete"
+          label="Milestones Complete"
           value={`${phases.done} / ${phases.total}`}
           sub="milestones done"
         />
@@ -96,7 +96,7 @@ export default function DashboardPage() {
         </div>
         <div className="mt-6 flex items-end justify-between gap-4">
           <span className="text-[15px] text-ink-2">
-            {current ? `${current.name} phase · actively in progress` : "Not started"}
+            {current ? `Milestone ${current.order} · actively in progress` : "Not started"}
           </span>
           <span className="font-display text-[34px] font-semibold leading-none text-gold">
             {progress}%

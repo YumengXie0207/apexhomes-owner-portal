@@ -1,5 +1,6 @@
 import * as seed from "./mock-data";
 import { DRAW_SCHEDULE, drawAmount, scheduleTotalFor } from "./billing-schedule";
+import { CONTRACT_MILESTONES } from "./contract-milestones";
 import type {
   Doc,
   DocStatus,
@@ -164,6 +165,20 @@ export const getOwnerInfo = () => db.ownerInfo;
  * Overall completion. A phase in progress counts as half done, which is how the
  * original reaches 47% from 7 complete + 1 running out of 16.
  */
+export const getMilestoneByOrder = (projectId: string, order: number) =>
+  getMilestones(projectId).find((m) => m.order === order);
+
+/**
+ * The draw this milestone releases. Milestone order and main-contract draw
+ * number are the same column of the same contract table, so they match by
+ * construction rather than by a stored link.
+ */
+export function getMilestoneDraw(projectId: string, order: number) {
+  const main = getSchedules(projectId).find((s) => s.kind === "MAIN");
+  if (!main) return undefined;
+  return getPayments(projectId, main.id).find((p) => p.draw === order);
+}
+
 export function getProgress(projectId: string): number {
   const list = getMilestones(projectId);
   if (list.length === 0) return 0;
@@ -318,19 +333,30 @@ export function updatePaymentDueDate(id: string, dueDate: string | undefined) {
 }
 
 /**
- * One date per milestone, and which field it lands in follows the status —
- * exactly how the row reads it back. An upcoming phase has a forecast, a
- * started or finished one has a real date.
+ * The forecast and the real date are two separate facts, so staff get two
+ * boxes. Tying one box to the status, as this used to, meant the forecast
+ * vanished from the page the moment the phase started — exactly when you want
+ * to see how far off it was.
  */
-export function updateMilestoneDate(id: string, value: string | undefined) {
+export function updateMilestoneDate(
+  id: string,
+  field: "estDate" | "date",
+  value: string | undefined,
+) {
   const milestone = db.milestones.find((m) => m.id === id);
-  if (!milestone) return;
-  const date = value || undefined;
-  if (milestone.status === "UPCOMING" || milestone.status === "BLOCKED") {
-    milestone.estDate = date;
-  } else {
-    milestone.date = date;
-  }
+  if (milestone) milestone[field] = value || undefined;
+}
+
+/** Progress inside a milestone: which of the contract's work items are done. */
+export function updateMilestoneTask(id: string, task: string, done: boolean) {
+  const milestone = db.milestones.find((m) => m.id === id);
+  const row = milestone?.tasks.find((t) => t.name === task);
+  if (row) row.done = done;
+}
+
+export function updateMilestoneNote(id: string, note: string) {
+  const milestone = db.milestones.find((m) => m.id === id);
+  if (milestone) milestone.note = note.trim() || undefined;
 }
 
 export function addDoc(input: {
@@ -621,13 +647,15 @@ export const getSetupTokenById = (id: string) =>
  * is also what lets a ticket raised on day one derive a sensible build stage.
  */
 function milestoneTemplate() {
-  return [...seed.milestones]
-    .sort((a, b) => a.order - b.order)
-    .map((m) => ({
-      order: m.order,
-      name: m.name,
-      description: m.description,
-    }));
+  // Straight from the contract, not from the demo project's seed — a new
+  // build gets the nine milestones the client actually signed, with the work
+  // items the contract puts inside each one.
+  return CONTRACT_MILESTONES.map((m) => ({
+    order: m.order,
+    name: m.name,
+    description: m.description,
+    tasks: m.tasks.map((task) => ({ ...task, done: false })),
+  }));
 }
 
 function slugify(value: string): string {
@@ -706,6 +734,7 @@ export function createProject(input: {
       description: row.description,
       status: signed ? "COMPLETED" : "UPCOMING",
       date: signed ? input.contractSignedAt : undefined,
+      tasks: row.tasks,
     });
   }
 

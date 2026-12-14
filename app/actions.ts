@@ -103,10 +103,32 @@ export async function setPaymentDueDate(input: {
 
 export async function setMilestoneDate(input: {
   milestoneId: string;
-  date: string | undefined;
+  field: "estDate" | "date";
+  value: string | undefined;
 }) {
   requireStaff();
-  store.updateMilestoneDate(input.milestoneId, input.date);
+  store.updateMilestoneDate(input.milestoneId, input.field, input.value);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
+export async function setMilestoneTask(input: {
+  milestoneId: string;
+  task: string;
+  done: boolean;
+}) {
+  requireStaff();
+  store.updateMilestoneTask(input.milestoneId, input.task, input.done);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
+export async function setMilestoneNote(input: {
+  milestoneId: string;
+  note: string;
+}) {
+  requireStaff();
+  store.updateMilestoneNote(input.milestoneId, input.note);
   revalidatePath("/admin", "layout");
   revalidatePath("/", "layout");
 }

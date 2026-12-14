@@ -11,6 +11,7 @@ import {
   PaymentControl,
   PaymentDueDate,
 } from "@/components/admin-controls";
+import { Collapsible, CollapsibleGroup } from "@/components/collapsible";
 import { PortalAccessCard } from "@/components/portal-access-card";
 import { TicketQueue } from "@/components/ticket-queue";
 import { Icon } from "@/components/icons";
@@ -32,7 +33,7 @@ import {
   getUserById,
 } from "@/lib/store";
 import type { DeliveryStatus } from "@/lib/store";
-import type { DocStatus } from "@/lib/types";
+import type { DocStatus, MilestoneStatus, PaymentStatus } from "@/lib/types";
 
 const DOC_BADGE: Record<DocStatus, string> = {
   SIGNED: "bg-good/[0.13] text-good border-good/30",
@@ -44,6 +45,26 @@ const DOC_LABEL: Record<DocStatus, string> = {
   SIGNED: "Signed",
   AVAILABLE: "Available",
   PENDING: "Pending",
+};
+
+const MILESTONE_BADGE: Record<MilestoneStatus, string> = {
+  COMPLETED: "bg-gold/15 text-gold-bright border-gold/25",
+  IN_PROGRESS: "bg-good/[0.13] text-good border-good/30",
+  UPCOMING: "bg-surface3 text-ink-3 border-line",
+  BLOCKED: "bg-red-500/10 text-red-600 border-red-500/30",
+};
+
+const MILESTONE_LABEL: Record<MilestoneStatus, string> = {
+  COMPLETED: "Completed",
+  IN_PROGRESS: "In Progress",
+  UPCOMING: "Upcoming",
+  BLOCKED: "Blocked",
+};
+
+const PAY_LABEL: Record<PaymentStatus, string> = {
+  UPCOMING: "unbilled",
+  PENDING_APPROVAL: "awaiting approval",
+  PAID: "paid",
 };
 
 export default function AdminProjectPage({
@@ -127,39 +148,74 @@ export default function AdminProjectPage({
               draw it releases, its files, and the email to the client.
             </p>
 
-            <div className="space-y-3">
+            <CollapsibleGroup>
               {milestones.map((milestone) => {
                 const draw = getMilestoneDraw(project.id, milestone.order);
                 const files = getMilestoneDocs(project.id, milestone.order);
                 const photos = files.filter(isPhoto);
                 const papers = files.filter((d) => !isPhoto(d));
                 const delivery = getDeliveryStatus(milestone);
-                return (
-                  <div
-                    key={milestone.id}
-                    className="rounded-xl border border-line bg-surface2/50 p-3.5"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-surface3 text-[12px] font-semibold text-ink-2">
-                        {milestone.order}
-                      </span>
-                      <div className="min-w-0 flex-1 truncate text-[14px] font-medium">
-                        {milestone.name}
-                      </div>
-                      <MilestoneControl id={milestone.id} status={milestone.status} />
-                    </div>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 pl-10">
+                // What the head has to carry: enough that a folded stage can
+                // still be answered for without opening it. Nine stages open
+                // at once is the long strip this replaces.
+                const facts: string[] = [];
+                if (draw) {
+                  facts.push(
+                    `Draw ${draw.draw} · ${money(draw.amount)} ${PAY_LABEL[draw.status]}`,
+                  );
+                }
+                if (files.length > 0) {
+                  facts.push(
+                    `${files.length} file${files.length === 1 ? "" : "s"}`,
+                  );
+                }
+                if (milestone.emailSentAt) facts.push("email sent");
+
+                return (
+                  <Collapsible
+                    key={milestone.id}
+                    // The stage they are standing in opens itself; the eight
+                    // they are not fold away.
+                    defaultOpen={
+                      milestone.status === "IN_PROGRESS" ||
+                      milestone.status === "BLOCKED"
+                    }
+                    head={
+                      <>
+                        <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-surface3 text-[12px] font-semibold text-ink-2">
+                          {milestone.order}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[14px] font-medium">
+                            {milestone.name}
+                          </div>
+                          {facts.length > 0 && (
+                            <div className="truncate text-[11.5px] text-ink-3">
+                              {facts.join(" · ")}
+                            </div>
+                          )}
+                        </div>
+                        <span
+                          className={`badge hidden sm:inline-flex ${MILESTONE_BADGE[milestone.status]}`}
+                        >
+                          {MILESTONE_LABEL[milestone.status]}
+                        </span>
+                        <DeliveryBadge delivery={delivery} />
+                      </>
+                    }
+                  >
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <MilestoneControl id={milestone.id} status={milestone.status} />
                       <MilestoneDates
                         id={milestone.id}
                         estDate={milestone.estDate}
                         date={milestone.date}
                         running={milestone.status === "IN_PROGRESS"}
                       />
-                      <DeliveryBadge delivery={delivery} />
                     </div>
 
-                    <div className="mt-2.5 flex flex-wrap gap-2 pl-10">
+                    <div className="mt-2.5 flex flex-wrap gap-2">
                       {milestone.tasks.map((task) => (
                         <MilestoneTask
                           key={task.name}
@@ -170,12 +226,12 @@ export default function AdminProjectPage({
                       ))}
                     </div>
 
-                    <div className="mt-2.5 pl-10">
+                    <div className="mt-2.5">
                       <MilestoneNote id={milestone.id} note={milestone.note} />
                     </div>
 
                     {draw && (
-                      <div className="mt-3 pl-10">
+                      <div className="mt-3">
                         <Sub>Draw {draw.draw}</Sub>
                         <div className="mt-1.5 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
                           <div className="min-w-0 flex-1 text-[13px]">
@@ -195,7 +251,7 @@ export default function AdminProjectPage({
                       </div>
                     )}
 
-                    <div className="mt-3 pl-10">
+                    <div className="mt-3">
                       <Sub>Files &amp; photos</Sub>
                       {/*
                         Photos are shown and paperwork is listed. A framing
@@ -208,7 +264,7 @@ export default function AdminProjectPage({
                           {photos.map((photo) => (
                             <div
                               key={photo.id}
-                              className="group relative aspect-square overflow-hidden rounded-lg border border-line bg-surface"
+                              className="group/photo relative aspect-square overflow-hidden rounded-lg border border-line bg-surface"
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
@@ -216,7 +272,7 @@ export default function AdminProjectPage({
                                 alt={photo.name}
                                 className="h-full w-full object-cover"
                               />
-                              <div className="absolute right-1 top-1 opacity-0 transition group-hover:opacity-100">
+                              <div className="absolute right-1 top-1 opacity-0 transition group-hover/photo:opacity-100">
                                 <RemoveAttachment id={photo.id} />
                               </div>
                             </div>
@@ -249,7 +305,7 @@ export default function AdminProjectPage({
                       </div>
                     </div>
 
-                    <div className="mt-3 pl-10">
+                    <div className="mt-3">
                       <Sub>Client email</Sub>
                       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
                         <span className="text-[12.5px] text-ink-2">
@@ -265,10 +321,10 @@ export default function AdminProjectPage({
                         </Link>
                       </div>
                     </div>
-                  </div>
+                  </Collapsible>
                 );
               })}
-            </div>
+            </CollapsibleGroup>
           </section>
 
           {changeOrders.length > 0 && (

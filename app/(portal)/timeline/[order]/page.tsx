@@ -2,7 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { formatDate, money } from "@/lib/format";
-import { getMilestoneByOrder, getMilestoneDraw } from "@/lib/store";
+import {
+  getMilestoneByOrder,
+  getMilestoneDocs,
+  getMilestoneDraw,
+  isPhoto,
+} from "@/lib/store";
 import { requirePortalProject } from "@/lib/auth";
 import type { Milestone } from "@/lib/types";
 
@@ -33,6 +38,9 @@ export default function MilestoneDetailPage({
   if (!milestone) notFound();
 
   const draw = getMilestoneDraw(project.id, milestone.order);
+  const files = getMilestoneDocs(project.id, milestone.order);
+  const photos = files.filter(isPhoto);
+  const papers = files.filter((d) => !isPhoto(d));
   const done = milestone.status === "COMPLETED";
   const running = milestone.status === "IN_PROGRESS";
 
@@ -110,6 +118,85 @@ export default function MilestoneDetailPage({
         <div className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-line border-l-2 border-l-gold bg-surface2 px-4 py-3 text-[13.5px] text-ink-2">
           <Icon.clock className="mt-0.5 h-4 w-4 flex-none text-gold" />
           {milestone.note}
+        </div>
+      )}
+
+      {/*
+        The note says what is happening; the photos show it. They sit together
+        because a line of text about roof sheathing means considerably less to
+        an owner than a picture of their roof.
+      */}
+      {photos.length > 0 && (
+        <div className="mt-5">
+          <h2 className="font-display text-[20px] font-medium text-ink">
+            From the site
+          </h2>
+          <p className="mt-1 text-[13.5px] text-ink-3">
+            {photos.length} photo{photos.length === 1 ? "" : "s"} taken at this
+            milestone.
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {photos.map((photo) => (
+              <a
+                key={photo.id}
+                href={photo.url}
+                target="_blank"
+                rel="noreferrer"
+                className="group block overflow-hidden rounded-[14px] border border-line bg-surface transition hover:border-gold/40"
+              >
+                <div className="aspect-[4/3] overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photo.url}
+                    alt={photo.name}
+                    className="h-full w-full object-cover transition group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="px-3 py-2 text-[11.5px] text-ink-3">
+                  {formatDate(photo.date)}
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {papers.length > 0 && (
+        <div className="mt-6">
+          <h2 className="font-display text-[20px] font-medium text-ink">
+            Paperwork for this milestone
+          </h2>
+          <div className="mt-3 space-y-2">
+            {papers.map((doc) => (
+              <div
+                key={doc.id}
+                className="flex items-center gap-3 rounded-[14px] border border-line bg-surface px-4 py-3"
+              >
+                <Icon.doc className="h-5 w-5 flex-none text-gold" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[14px] font-medium">
+                    {doc.name}
+                  </div>
+                  <div className="text-[11.5px] text-ink-3">
+                    {formatDate(doc.date)} · by {doc.by}
+                  </div>
+                </div>
+                {doc.url ? (
+                  <a
+                    href={doc.url}
+                    download={doc.name}
+                    className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line bg-surface2 text-ink-2 transition hover:border-gold/30 hover:bg-gold/10 hover:text-gold-deep"
+                  >
+                    <Icon.download className="h-4 w-4" />
+                  </a>
+                ) : (
+                  <span className="text-[11.5px] text-ink-3">
+                    Sent separately
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

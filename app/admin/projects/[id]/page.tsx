@@ -6,6 +6,7 @@ import {
   MilestoneAttach,
   MilestoneDates,
   MilestoneNote,
+  RemoveAttachment,
   MilestoneTask,
   PaymentControl,
   PaymentDueDate,
@@ -26,6 +27,7 @@ import {
   getProgress,
   getProjectById,
   getScheduleTotals,
+  isPhoto,
   getSchedules,
   getUserById,
 } from "@/lib/store";
@@ -129,6 +131,8 @@ export default function AdminProjectPage({
               {milestones.map((milestone) => {
                 const draw = getMilestoneDraw(project.id, milestone.order);
                 const files = getMilestoneDocs(project.id, milestone.order);
+                const photos = files.filter(isPhoto);
+                const papers = files.filter((d) => !isPhoto(d));
                 const delivery = getDeliveryStatus(milestone);
                 return (
                   <div
@@ -192,9 +196,35 @@ export default function AdminProjectPage({
                     )}
 
                     <div className="mt-3 pl-10">
-                      <Sub>Files</Sub>
+                      <Sub>Files &amp; photos</Sub>
+                      {/*
+                        Photos are shown and paperwork is listed. A framing
+                        shot is only useful as a picture, and an invoice is
+                        only useful as a titled row — one list for both makes
+                        each worse at being itself.
+                      */}
+                      {photos.length > 0 && (
+                        <div className="mt-1.5 grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+                          {photos.map((photo) => (
+                            <div
+                              key={photo.id}
+                              className="group relative aspect-square overflow-hidden rounded-lg border border-line bg-surface"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={photo.url}
+                                alt={photo.name}
+                                className="h-full w-full object-cover"
+                              />
+                              <div className="absolute right-1 top-1 opacity-0 transition group-hover:opacity-100">
+                                <RemoveAttachment id={photo.id} />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                       <div className="mt-1.5 space-y-1.5">
-                        {files.map((doc) => (
+                        {papers.map((doc) => (
                           <div
                             key={doc.id}
                             className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-3 py-2"
@@ -206,11 +236,13 @@ export default function AdminProjectPage({
                               </div>
                               <div className="text-[11px] text-ink-3">
                                 {formatDate(doc.date)} · by {doc.by}
+                                {doc.url ? "" : " · no file"}
                               </div>
                             </div>
                             <span className={`badge ${DOC_BADGE[doc.status]}`}>
                               {DOC_LABEL[doc.status]}
                             </span>
+                            <RemoveAttachment id={doc.id} />
                           </div>
                         ))}
                         <MilestoneAttach projectId={project.id} order={milestone.order} />

@@ -1,4 +1,5 @@
 import { Icon } from "@/components/icons";
+import { formatBytes } from "@/lib/client-files";
 import { formatDate } from "@/lib/format";
 import { getDocsByCategory } from "@/lib/store";
 import { requirePortalProject } from "@/lib/auth";
@@ -33,6 +34,11 @@ const SECTIONS: {
     title: "Invoices & Receipts",
     blurb:
       "Each one is filed against the milestone it belongs to — the same milestone you see in Billing.",
+  },
+  {
+    category: "PHOTOS",
+    title: "Site Photos",
+    blurb: "Pictures from your build, filed under the milestone they were taken at.",
   },
   { category: "DESIGN", title: "Design & Planning" },
   {
@@ -106,21 +112,39 @@ function DocCard({ doc }: { doc: Doc }) {
   const needsUpload = doc.status === "PENDING" && doc.category === "OWNER";
   const awaitingIssue = doc.status === "PENDING" && doc.category !== "OWNER";
   const external = doc.category === "CONSULTANT";
+  const photo = doc.mime?.startsWith("image/") && doc.url;
 
+  // Say what is true of this file rather than "PDF · ready" for everything.
+  // A row with no file behind it is paperwork that exists somewhere else, and
+  // telling the client it is ready to download would be a small lie they only
+  // discover by clicking.
   const footerLabel = external
     ? "External link"
     : needsUpload
       ? "Awaiting your upload"
       : awaitingIssue
         ? "Awaiting issue"
-        : "PDF · ready";
+        : doc.url
+          ? `${formatBytes(doc.size ?? 0)} · ready`
+          : "Sent separately";
 
   return (
     <div className="flex flex-col gap-3.5 rounded-[16px] border border-line bg-surface p-5 transition hover:-translate-y-0.5 hover:border-lineStrong">
       <div className="flex items-start justify-between">
-        <span className="grid h-[50px] w-[42px] place-items-center rounded-md border border-lineStrong bg-gradient-to-br from-surface2 to-surface text-gold">
-          <Icon.doc className="h-5 w-5" />
-        </span>
+        {photo ? (
+          <span className="h-[50px] w-[42px] overflow-hidden rounded-md border border-lineStrong">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={doc.url}
+              alt={doc.name}
+              className="h-full w-full object-cover"
+            />
+          </span>
+        ) : (
+          <span className="grid h-[50px] w-[42px] place-items-center rounded-md border border-lineStrong bg-gradient-to-br from-surface2 to-surface text-gold">
+            <Icon.doc className="h-5 w-5" />
+          </span>
+        )}
         <span className={`badge ${STATUS_BADGE[doc.status]}`}>
           {STATUS_LABEL[doc.status]}
         </span>
@@ -142,13 +166,15 @@ function DocCard({ doc }: { doc: Doc }) {
             <button className="rounded-lg border border-gold/30 bg-gold/10 px-3 py-1.5 text-xs font-medium text-gold-deep transition hover:bg-gold/15">
               Upload
             </button>
-          ) : awaitingIssue ? null : (
-            <button
+          ) : awaitingIssue ? null : doc.url ? (
+            <a
+              href={doc.url}
+              download={doc.name}
               className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line bg-surface2 text-ink-2 transition hover:border-gold/30 hover:bg-gold/10 hover:text-gold-deep"
             >
               <Icon.download className="h-4 w-4" />
-            </button>
-          )}
+            </a>
+          ) : null}
         </div>
       </div>
     </div>

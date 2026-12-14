@@ -16,6 +16,9 @@ export type DocCategory =
   // Invoices and receipts. Staff attach the invoice to the milestone that
   // releases the draw, and the client reads it next to the payment it is for.
   | "BILLING"
+  // Site photos. They are not paperwork and nobody downloads them one by
+  // one, so they are shown rather than listed.
+  | "PHOTOS"
   | "DESIGN"
   | "PERMITS"
   | "OWNER"
@@ -110,6 +113,21 @@ export interface Doc {
    * longer exists, and that could never be joined back to anything.
    */
   milestoneOrder?: number;
+  /**
+   * The file itself, as a data URL. There is no storage service behind this
+   * prototype and adding one would be the first piece of real infrastructure
+   * in a project that has none, so the bytes live in the same in-memory store
+   * as everything else and go when the server restarts. Images are shrunk in
+   * the browser before they get here; what reaches the store is already a
+   * web-sized photo, not a 12-megapixel original.
+   *
+   * Seeded documents have no file — they stand for paperwork that exists
+   * somewhere else — so this is optional and the UI says which is which.
+   */
+  url?: string;
+  mime?: string;
+  /** Bytes, for display. */
+  size?: number;
 }
 
 export interface Message {

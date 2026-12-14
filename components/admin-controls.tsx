@@ -1,11 +1,23 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import {
+  useRef,
+  useState,
+  useTransition,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { Icon } from "@/components/icons";
+import {
+  fileToAttachment,
+  formatBytes,
+  type Attachment,
+} from "@/lib/client-files";
 import {
   addDocument,
   attachMilestoneDoc,
+  removeMilestoneDoc,
   setMilestoneDate,
   setMilestoneNote,
   setMilestoneStatus,
@@ -315,12 +327,67 @@ export function MilestoneAttach({
   order: number;
 }) {
   const [open, setOpen] = useState(false);
+  const [file, setFile] = useState<Attachment | null>(null);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<DocCategory>("BILLING");
   const [status, setStatus] = useState<DocStatus>("AVAILABLE");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+  const photoInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  /**
+   * Photos go straight in. A site photo needs no name, no category and no
+   * status — it is a picture of the build, and making someone type a title
+   * for each of fifteen framing shots is how photos stop getting uploaded.
+   */
+  async function onPhotos(event: ChangeEvent<HTMLInputElement>) {
+    const picked = [...(event.target.files ?? [])];
+    event.target.value = "";
+    if (!picked.length) return;
+    setError("");
+    setBusy(true);
+    try {
+      for (const raw of picked) {
+        const attachment = await fileToAttachment(raw);
+        await attachMilestoneDoc({
+          projectId,
+          milestoneOrder: order,
+          name: attachment.name,
+          category: "PHOTOS",
+          status: "AVAILABLE",
+          url: attachment.url,
+          mime: attachment.mime,
+          size: attachment.size,
+        });
+      }
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Couldn't read that.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Paperwork keeps the form: an invoice wants a title the client can read. */
+  async function onFile(event: ChangeEvent<HTMLInputElement>) {
+    const picked = event.target.files?.[0];
+    event.target.value = "";
+    if (!picked) return;
+    setError("");
+    setBusy(true);
+    try {
+      const attachment = await fileToAttachment(picked);
+      setFile(attachment);
+      if (!name.trim()) setName(attachment.name.replace(/\.[^.]+$/, ""));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Couldn't read that.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -334,8 +401,12 @@ export function MilestoneAttach({
           name: name.trim(),
           category,
           status,
+          url: file?.url,
+          mime: file?.mime,
+          size: file?.size,
         });
         setName("");
+        setFile(null);
         setOpen(false);
         router.refresh();
       } catch {
@@ -346,63 +417,139 @@ export function MilestoneAttach({
 
   if (!open) {
     return (
-      <button
-        onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-lg border border-dashed border-lineStrong px-2.5 py-1.5 text-[12.5px] font-medium text-ink-2 transition hover:border-gold/40 hover:text-gold-bright"
-      >
-        <Icon.plus className="h-3.5 w-3.5" /> Attach file
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          ref={photoInput}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={onPhotos}
+        />
+        <button
+          onClick={() => photoInput.current?.click()}
+          disabled={busy}
+          className="flex items-center gap-1.5 rounded-lg border border-dashed border-lineStrong px-2.5 py-1.5 text-[12.5px] font-medium text-ink-2 transition hover:border-gold/40 hover:text-gold-bright disabled:opacity-60"
+        >
+          <Icon.photo className="h-3.5 w-3.5" />
+          {busy ? "Uploading…" : "Add photos"}
+        </button>
+        <button
+          onClick={() => setOpen(true)}
+          className="flex items-center gap-1.5 rounded-lg border border-dashed border-lineStrong px-2.5 py-1.5 text-[12.5px] font-medium text-ink-2 transition hover:border-gold/40 hover:text-gold-bright"
+        >
+          <Icon.plus className="h-3.5 w-3.5" /> Attach file
+        </button>
+        {error && (
+          <span className="w-full text-[12px] text-red-600">{error}</span>
+        )}
+      </div>
     );
   }
 
   return (
     <form
       onSubmit={onSubmit}
-      className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-line bg-surface p-2"
+      className="w-full space-y-2 rounded-lg border border-line bg-surface p-2.5"
     >
       <input
-        autoFocus
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder="File name, e.g. Draw 6 Invoice"
-        className="min-w-[160px] flex-1 rounded-md border border-line bg-surface2 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-gold/40"
+        ref={fileInput}
+        type="file"
+        hidden
+        onChange={onFile}
       />
-      <select
-        value={category}
-        onChange={(e) => setCategory(e.target.value as DocCategory)}
-        className="rounded-md border border-line bg-surface2 px-2 py-1.5 text-[12.5px] outline-none"
-      >
-        <option value="BILLING">Invoice / receipt</option>
-        <option value="AGREEMENTS">Contract / change order</option>
-        <option value="PERMITS">Permit / inspection</option>
-        <option value="DESIGN">Design</option>
-        <option value="OWNER">From the owner</option>
-      </select>
-      <select
-        value={status}
-        onChange={(e) => setStatus(e.target.value as DocStatus)}
-        className="rounded-md border border-line bg-surface2 px-2 py-1.5 text-[12.5px] outline-none"
-      >
-        <option value="AVAILABLE">Available</option>
-        <option value="PENDING">Pending</option>
-        <option value="SIGNED">Signed</option>
-      </select>
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-gradient-to-br from-gold-bright to-gold-deep px-3 py-1.5 text-[12.5px] font-bold text-onGold disabled:opacity-60"
-      >
-        {pending ? "Attaching…" : "Attach"}
-      </button>
-      <button
-        type="button"
-        onClick={() => setOpen(false)}
-        className="rounded-md border border-line px-2.5 py-1.5 text-[12.5px] text-ink-2"
-      >
-        Cancel
-      </button>
-      {error && <span className="w-full text-[12px] text-red-600">{error}</span>}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          disabled={busy}
+          className="flex items-center gap-1.5 rounded-md border border-line bg-surface2 px-2.5 py-1.5 text-[12.5px] font-medium text-ink-2 transition hover:border-gold/40 disabled:opacity-60"
+        >
+          <Icon.folder className="h-3.5 w-3.5" />
+          {busy ? "Reading…" : file ? "Replace file" : "Choose file"}
+        </button>
+        {file ? (
+          <span className="text-[12px] text-ink-2">
+            {file.name} · {formatBytes(file.size)}
+          </span>
+        ) : (
+          <span className="text-[12px] text-ink-3">
+            Optional — a row with no file stands for paperwork held elsewhere.
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          autoFocus
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Shown to the client, e.g. Draw 6 Invoice"
+          className="min-w-[160px] flex-1 rounded-md border border-line bg-surface2 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-gold/40"
+        />
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value as DocCategory)}
+          className="rounded-md border border-line bg-surface2 px-2 py-1.5 text-[12.5px] outline-none"
+        >
+          <option value="BILLING">Invoice / receipt</option>
+          <option value="AGREEMENTS">Contract / change order</option>
+          <option value="PERMITS">Permit / inspection</option>
+          <option value="DESIGN">Design</option>
+          <option value="PHOTOS">Site photo</option>
+          <option value="OWNER">From the owner</option>
+        </select>
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value as DocStatus)}
+          className="rounded-md border border-line bg-surface2 px-2 py-1.5 text-[12.5px] outline-none"
+        >
+          <option value="AVAILABLE">Available</option>
+          <option value="PENDING">Pending</option>
+          <option value="SIGNED">Signed</option>
+        </select>
+        <button
+          type="submit"
+          disabled={pending || busy}
+          className="rounded-md bg-gradient-to-br from-gold-bright to-gold-deep px-3 py-1.5 text-[12.5px] font-bold text-onGold disabled:opacity-60"
+        >
+          {pending ? "Attaching…" : "Attach"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false);
+            setFile(null);
+            setError("");
+          }}
+          className="rounded-md border border-line px-2.5 py-1.5 text-[12.5px] text-ink-2"
+        >
+          Cancel
+        </button>
+      </div>
+      {error && <span className="block text-[12px] text-red-600">{error}</span>}
     </form>
+  );
+}
+
+/** Takes an attachment back off a milestone, file and all. */
+export function RemoveAttachment({ id }: { id: string }) {
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  return (
+    <button
+      title="Remove"
+      disabled={pending}
+      onClick={() =>
+        startTransition(async () => {
+          await removeMilestoneDoc({ docId: id });
+          router.refresh();
+        })
+      }
+      className="grid h-7 w-7 flex-none place-items-center rounded-md border border-line text-ink-3 transition hover:border-red-500/40 hover:text-red-600 disabled:opacity-50"
+    >
+      <Icon.trash className="h-3.5 w-3.5" />
+    </button>
   );
 }
 

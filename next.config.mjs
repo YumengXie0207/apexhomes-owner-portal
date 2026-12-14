@@ -6,6 +6,13 @@ const nextConfig = {
   // still get .next; `npm run check` points it somewhere else so a local
   // verification build cannot take down a page someone is looking at.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  experimental: {
+    // Attachments travel through a server action, and the 1 MB default cuts
+    // off a single phone photo. The browser shrinks images before sending, so
+    // this headroom is for the occasional large PDF rather than for raw
+    // camera files.
+    serverActions: { bodySizeLimit: "12mb" },
+  },
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: false },
   images: {

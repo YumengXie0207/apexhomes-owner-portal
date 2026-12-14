@@ -417,6 +417,9 @@ export function addDoc(input: {
   category?: DocCategory;
   status: DocStatus;
   by?: string;
+  url?: string;
+  mime?: string;
+  size?: number;
 }) {
   const doc: Scoped<Doc> = {
     id: `doc-${Date.now()}`,
@@ -427,6 +430,9 @@ export function addDoc(input: {
     status: input.status,
     category: input.category ?? "AGREEMENTS",
     milestoneOrder: input.milestoneOrder,
+    url: input.url,
+    mime: input.mime,
+    size: input.size,
   };
   db.docs.push(doc);
   return doc;
@@ -435,6 +441,13 @@ export function addDoc(input: {
 /** Everything filed against one milestone — contract, invoice, record, photos. */
 export const getMilestoneDocs = (projectId: string, order: number) =>
   getDocs(projectId).filter((d) => d.milestoneOrder === order);
+
+/** A photo, rather than paperwork — shown rather than listed. */
+export const isPhoto = (doc: Doc) => Boolean(doc.mime?.startsWith("image/"));
+
+export function removeDoc(id: string) {
+  db.docs = db.docs.filter((d) => d.id !== id);
+}
 
 export function recordMilestoneEmail(id: string, by: string) {
   const milestone = db.milestones.find((m) => m.id === id);

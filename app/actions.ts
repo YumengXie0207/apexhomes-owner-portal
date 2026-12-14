@@ -140,6 +140,10 @@ export async function attachMilestoneDoc(input: {
   name: string;
   category: DocCategory;
   status: DocStatus;
+  /** The file as a data URL, when one was picked. */
+  url?: string;
+  mime?: string;
+  size?: number;
 }) {
   const me = requireStaff();
   store.addDoc({
@@ -149,7 +153,17 @@ export async function attachMilestoneDoc(input: {
     category: input.category,
     status: input.status,
     by: me.name,
+    url: input.url,
+    mime: input.mime,
+    size: input.size,
   });
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
+export async function removeMilestoneDoc(input: { docId: string }) {
+  requireStaff();
+  store.removeDoc(input.docId);
   revalidatePath("/admin", "layout");
   revalidatePath("/", "layout");
 }

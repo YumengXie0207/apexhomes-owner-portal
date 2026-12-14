@@ -351,10 +351,8 @@ turns out to be the common case.
 
 ## 9. Open questions
 
-1. **Does `project@apexhomes.us` exist and is it monitored?** Required either
-   way — see §2.
-2. ~~Set-password link, or temporary password?~~ **Decided: link.** §7.
-3. **Should re-sending be allowed freely**, or warn harder? Today it warns and
-   replaces the record.
-4. **Who sends it when the coordinator is away** — is this a PM-only action, or
-   can any admin send on their behalf? Currently any staff member can.
+Moved to [questions-for-operations.md](questions-for-operations.md) — §3.2 for
+the sending address, §4.2 and §4.3 for who may send and re-send.
+
+Settled here already: the email carries a set-password link, never a password
+(§7).

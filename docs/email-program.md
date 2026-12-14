@@ -49,7 +49,7 @@ asking a client to pay before the triggering event is the same mistake as
 invoicing before it.
 
 Staff type it on the project page, in the box beside each draw. What that date
-should be is question 2 below, and it is the one answer the whole of Track A
+should be is [questions-for-operations.md](questions-for-operations.md) §1.1, and it is the one answer the whole of Track A
 waits on.
 
 The same applies to milestones. Delivery dates here are not predictable, so no
@@ -60,7 +60,7 @@ person who knows when it actually happened types it.
 
 ### Change orders are a schedule of their own
 
-**Assumed, not confirmed — see question 9.** A project has the contract's draw
+**Assumed, not confirmed — see [questions-for-operations.md](questions-for-operations.md) §2.1.** A project has the contract's draw
 schedule and, separately, one schedule per change order. They are kept apart
 everywhere: two sections on the client's Billing page, two blocks on the staff
 project page, each with its own total.
@@ -100,7 +100,7 @@ send you the invoice for this milestone shortly."* The progress email never
 carries the money.
 
 Four of them say nothing about an invoice at all: 1, 3, 5 and 9 — and three of
-those carry a draw (2.5%, 10% and 5%). That is question 10.
+those carry a draw (2.5%, 10% and 5%). That is [questions-for-operations.md](questions-for-operations.md) §2.2.
 
 The templates also settle numbers the drafts above had to guess: the City's
 first review round runs about 21 business days (M3), the design package takes
@@ -214,7 +214,7 @@ reach us afterwards.
 
 | When | Email | Track | Auto? |
 |---|---|---|---|
-| Contract executed | *(see question 1 below)* | A | — |
+| Contract executed | *(see [questions-for-operations.md](questions-for-operations.md) §1.3)* | A | — |
 | Site Verification complete | D1 Welcome + book design call | D | Manual |
 | Call slot agreed | D2 Call confirmed | D | Auto |
 | Conceptual Design delivered | C1 Confirm the design | C | Auto |
@@ -298,49 +298,11 @@ Attached **and** in Billing. The portal copy is the authoritative one.
 
 ## 6. For the operations team
 
-Where a template already exists, it replaces the draft. Where these questions
-have answers, they change the design above.
+The open questions moved to [questions-for-operations.md](questions-for-operations.md),
+ordered by what they unblock and carrying the assumption each one is waiting
+on. They lived here as a flat list until the welcome email and the ticket
+categories grew lists of their own, and three lists is how a question gets
+answered in one place and stays open in another.
 
-1. **The $1,000 at contract execution** — is it collected at signing, outside
-   the portal? If so the portal never invoices it and the Billing page should
-   still show it as received, or the client's first view of Billing will not
-   reconcile with what they paid.
-2. **Payment terms.** The contract table carries no due dates. Net 7? Net 14?
-   Due on receipt? Everything in Track A depends on this.
-3. **Late payment.** Is there a late fee, and is there a stop-work right? If
-   work stops at some point, the client has to have been told before it
-   happens, which makes it an A3 question.
-4. **Who receives the emails.** One client account per project today. Couples
-   buying an ADU are usually two people, and lender-financed builds often need
-   the lender copied on draw invoices. Does an invoice need a CC list?
-5. **The invoice itself.** Does accounting already issue these from QuickBooks
-   or similar? If so the portal should link to that invoice rather than mint a
-   second number for the same money.
-6. **Permit review window.** What range should B2 quote for the cities we build
-   in most? A real range beats "several weeks," and B3 needs a threshold.
-7. **Inspection results.** Inspections fail. If a framing inspection is not
-   approved on the first visit, what does the client hear, and when? This is
-   not in the contract table but it is on the critical path of a 25% draw.
-8. **Existing templates.** Anything already staged for invoices, receipts or
-   overdue notices — those come with wording that has survived real clients,
-   and they should drive the copy rather than the other way round.
-9. **Change orders vs the contract schedule.** The portal currently treats them
-   as two separate schedules, shown apart on both the client and staff pages,
-   and never adds them into one contract figure. Is that how the business
-   treats them? Specifically: does a change order get invoiced on its own, or
-   is it folded into the next contract draw? Is it paid on its own terms? And
-   does the client sign something per change order before it is billed? The
-   answer decides whether the separation stands or the two merge.
-10. **Four milestones with a draw but no invoice line.** Milestones 3, 5 and 9
-   carry 2.5%, 10% and 5% in the contract, but their templates never mention an
-   Apex invoice — unlike 2, 4, 6, 7 and 8, which all do. Milestone 1 mentions
-   none either, which fits the theory that the $1,000 is collected at signing.
-   Is the template incomplete, or are those draws billed another way?
-11. ~~**"Milestone" means two different things.**~~ Settled: the portal's
-   sixteen invented phases are gone. It now carries the contract's nine
-   milestones, named as the contract and the templates name them, with the
-   contract's own work items inside each one.
-12. **City fees in the email body.** Milestone 4's template puts the City's
-   payment instructions in the message. The rule in section 5 keeps payment
-   instructions out of emails, but that rule is about Apex's own bank details.
-   Confirm that City fees are the standing exception.
+Where a template already exists, it replaces the draft above. Where these
+questions get answers, they change the design above.

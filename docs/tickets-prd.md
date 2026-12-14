@@ -1,6 +1,7 @@
 # Tickets — Product Requirements
 
 **Status:** Prototype implemented · categories pending Operations sign-off
+([questions-for-operations.md](questions-for-operations.md) §4.1)
 **Owner:** ApexHomes product
 **Applies to:** ApexHomes Owner Portal, `/tickets` (owner) and `/admin/tickets` (staff)
 **Last updated:** 2026-12-08

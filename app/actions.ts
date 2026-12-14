@@ -5,6 +5,7 @@ import { PORTAL_URL } from "@/lib/invite";
 import { getSessionUser } from "@/lib/auth";
 import * as store from "@/lib/store";
 import type {
+  DocCategory,
   DocStatus,
   MilestoneStatus,
   PaymentStatus,
@@ -131,6 +132,35 @@ export async function setMilestoneNote(input: {
   store.updateMilestoneNote(input.milestoneId, input.note);
   revalidatePath("/admin", "layout");
   revalidatePath("/", "layout");
+}
+
+export async function attachMilestoneDoc(input: {
+  projectId: string;
+  milestoneOrder: number;
+  name: string;
+  category: DocCategory;
+  status: DocStatus;
+}) {
+  const me = requireStaff();
+  store.addDoc({
+    projectId: input.projectId,
+    name: input.name,
+    milestoneOrder: input.milestoneOrder,
+    category: input.category,
+    status: input.status,
+    by: me.name,
+  });
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
+export async function sendMilestoneEmail(input: { milestoneId: string }) {
+  const me = requireStaff();
+  // The prototype sends nothing. It records that the email went out, the same
+  // way the welcome invite does, so the page can stop offering to send it
+  // twice without pretending mail was delivered.
+  store.recordMilestoneEmail(input.milestoneId, me.name);
+  revalidatePath("/admin", "layout");
 }
 
 export async function addDocument(input: {

@@ -28,6 +28,12 @@ const SECTIONS: {
     blurb:
       "Contracts, change orders and confirmations — review, approve and e-sign here.",
   },
+  {
+    category: "BILLING",
+    title: "Invoices & Receipts",
+    blurb:
+      "Each one is filed against the milestone it belongs to — the same milestone you see in Billing.",
+  },
   { category: "DESIGN", title: "Design & Planning" },
   {
     category: "PERMITS",

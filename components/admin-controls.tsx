@@ -5,6 +5,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { Icon } from "@/components/icons";
 import {
   addDocument,
+  attachMilestoneDoc,
   setMilestoneDate,
   setMilestoneNote,
   setMilestoneStatus,
@@ -12,7 +13,12 @@ import {
   setPaymentDueDate,
   setPaymentStatus,
 } from "@/app/actions";
-import type { DocStatus, MilestoneStatus, PaymentStatus } from "@/lib/types";
+import type {
+  DocCategory,
+  DocStatus,
+  MilestoneStatus,
+  PaymentStatus,
+} from "@/lib/types";
 
 const MILESTONE_OPTIONS: MilestoneStatus[] = [
   "UPCOMING",
@@ -115,11 +121,15 @@ export function MilestoneDates({
   id,
   estDate,
   date,
+  running = false,
 }: {
   id: string;
   estDate?: string;
   date?: string;
+  /** Started but not finished: the second box holds the start, not the end. */
+  running?: boolean;
 }) {
+  const actualLabel = running ? "Started" : "Actual";
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <label className="flex items-center gap-2 text-[11.5px] uppercase tracking-[0.1em] text-ink-3">
@@ -133,10 +143,10 @@ export function MilestoneDates({
         />
       </label>
       <label className="flex items-center gap-2 text-[11.5px] uppercase tracking-[0.1em] text-ink-3">
-        Actual
+        {actualLabel}
         <DateInput
           value={date}
-          label="Actual completion date"
+          label={running ? "Date work started" : "Actual completion date"}
           onChange={(next) =>
             setMilestoneDate({ milestoneId: id, field: "date", value: next })
           }
@@ -287,6 +297,112 @@ export function PaymentControl({
         })
       }
     />
+  );
+}
+
+/**
+ * Files filed against one milestone — the contract for it, the invoice staff
+ * raise at it, the inspection record, the site photos the email references.
+ * They all belong to the same moment in the build, so they are attached in the
+ * same place that moment is managed rather than in a separate documents list
+ * where the connection has to be remembered.
+ */
+export function MilestoneAttach({
+  projectId,
+  order,
+}: {
+  projectId: string;
+  order: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState<DocCategory>("BILLING");
+  const [status, setStatus] = useState<DocStatus>("AVAILABLE");
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!name.trim()) return;
+    setError("");
+    startTransition(async () => {
+      try {
+        await attachMilestoneDoc({
+          projectId,
+          milestoneOrder: order,
+          name: name.trim(),
+          category,
+          status,
+        });
+        setName("");
+        setOpen(false);
+        router.refresh();
+      } catch {
+        setError("Couldn't attach that. Try again.");
+      }
+    });
+  }
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="flex items-center gap-1.5 rounded-lg border border-dashed border-lineStrong px-2.5 py-1.5 text-[12.5px] font-medium text-ink-2 transition hover:border-gold/40 hover:text-gold-bright"
+      >
+        <Icon.plus className="h-3.5 w-3.5" /> Attach file
+      </button>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-line bg-surface p-2"
+    >
+      <input
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="File name, e.g. Draw 6 Invoice"
+        className="min-w-[160px] flex-1 rounded-md border border-line bg-surface2 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-gold/40"
+      />
+      <select
+        value={category}
+        onChange={(e) => setCategory(e.target.value as DocCategory)}
+        className="rounded-md border border-line bg-surface2 px-2 py-1.5 text-[12.5px] outline-none"
+      >
+        <option value="BILLING">Invoice / receipt</option>
+        <option value="AGREEMENTS">Contract / change order</option>
+        <option value="PERMITS">Permit / inspection</option>
+        <option value="DESIGN">Design</option>
+        <option value="OWNER">From the owner</option>
+      </select>
+      <select
+        value={status}
+        onChange={(e) => setStatus(e.target.value as DocStatus)}
+        className="rounded-md border border-line bg-surface2 px-2 py-1.5 text-[12.5px] outline-none"
+      >
+        <option value="AVAILABLE">Available</option>
+        <option value="PENDING">Pending</option>
+        <option value="SIGNED">Signed</option>
+      </select>
+      <button
+        type="submit"
+        disabled={pending}
+        className="rounded-md bg-gradient-to-br from-gold-bright to-gold-deep px-3 py-1.5 text-[12.5px] font-bold text-onGold disabled:opacity-60"
+      >
+        {pending ? "Attaching…" : "Attach"}
+      </button>
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        className="rounded-md border border-line px-2.5 py-1.5 text-[12.5px] text-ink-2"
+      >
+        Cancel
+      </button>
+      {error && <span className="w-full text-[12px] text-red-600">{error}</span>}
+    </form>
   );
 }
 

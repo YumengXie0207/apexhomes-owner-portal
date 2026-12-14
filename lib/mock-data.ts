@@ -99,11 +99,14 @@ const MILESTONE_STATE: {
   /** How many of the milestone's work items are finished. */
   tasksDone?: number;
 }[] = [
-  { status: "COMPLETED", date: "2025-03-03" },
-  { status: "COMPLETED", date: "2025-04-11" },
-  { status: "COMPLETED", date: "2025-05-02" },
-  { status: "COMPLETED", date: "2025-06-27" },
-  { status: "COMPLETED", date: "2025-07-18" },
+  // Both dates on the finished ones, so the on-time tracking has something
+  // real to show: two hit, one slipped a week, the permit slipped a fortnight,
+  // mobilization came in early.
+  { status: "COMPLETED", estDate: "2025-03-03", date: "2025-03-03" },
+  { status: "COMPLETED", estDate: "2025-04-04", date: "2025-04-11" },
+  { status: "COMPLETED", estDate: "2025-05-02", date: "2025-05-02" },
+  { status: "COMPLETED", estDate: "2025-06-13", date: "2025-06-27" },
+  { status: "COMPLETED", estDate: "2025-07-25", date: "2025-07-18" },
   {
     status: "IN_PROGRESS",
     date: "2025-07-25",
@@ -295,7 +298,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "SIGNED",
     category: "AGREEMENTS",
-    milestone: "2nd",
+    milestoneOrder: 2,
   },
   {
     id: "doc-02",
@@ -304,7 +307,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "AVAILABLE",
     category: "AGREEMENTS",
-    milestone: "6th",
+    milestoneOrder: 6,
   },
   {
     id: "doc-03",
@@ -313,7 +316,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "SIGNED",
     category: "AGREEMENTS",
-    milestone: "5th",
+    milestoneOrder: 5,
   },
   {
     id: "doc-04",
@@ -322,7 +325,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "AVAILABLE",
     category: "AGREEMENTS",
-    milestone: "2nd",
+    milestoneOrder: 2,
   },
   {
     id: "doc-05",
@@ -331,7 +334,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "SIGNED",
     category: "AGREEMENTS",
-    milestone: "1st",
+    milestoneOrder: 1,
   },
 
   // Design & Planning
@@ -342,7 +345,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "AVAILABLE",
     category: "DESIGN",
-    milestone: "3rd",
+    milestoneOrder: 3,
   },
   {
     id: "doc-07",
@@ -351,7 +354,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "AVAILABLE",
     category: "DESIGN",
-    milestone: "2nd",
+    milestoneOrder: 2,
   },
   {
     id: "doc-08",
@@ -360,7 +363,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "AVAILABLE",
     category: "DESIGN",
-    milestone: "2nd",
+    milestoneOrder: 2,
   },
 
   // Permit & Agency Approvals
@@ -371,7 +374,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "PENDING",
     category: "PERMITS",
-    milestone: "8th",
+    milestoneOrder: 8,
   },
   {
     id: "doc-10",
@@ -380,7 +383,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "SIGNED",
     category: "PERMITS",
-    milestone: "6th",
+    milestoneOrder: 6,
   },
   {
     id: "doc-11",
@@ -389,7 +392,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "AVAILABLE",
     category: "PERMITS",
-    milestone: "7th",
+    milestoneOrder: 7,
   },
   {
     id: "doc-12",
@@ -398,7 +401,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "AVAILABLE",
     category: "PERMITS",
-    milestone: "5th",
+    milestoneOrder: 5,
   },
   {
     id: "doc-13",
@@ -407,7 +410,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "AVAILABLE",
     category: "PERMITS",
-    milestone: "4th",
+    milestoneOrder: 4,
   },
   {
     id: "doc-14",
@@ -416,7 +419,7 @@ export const docs: Doc[] = [
     by: "Marcus Rivera",
     status: "AVAILABLE",
     category: "PERMITS",
-    milestone: "4th",
+    milestoneOrder: 4,
   },
 
   // Owner Documents
@@ -435,7 +438,7 @@ export const docs: Doc[] = [
     by: "Jordan Tran",
     status: "AVAILABLE",
     category: "OWNER",
-    milestone: "1st",
+    milestoneOrder: 1,
   },
 
   // Consultant Coordination

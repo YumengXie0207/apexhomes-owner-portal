@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import {
   AddDocForm,
   MilestoneControl,
+  MilestoneAttach,
   MilestoneDates,
   MilestoneNote,
   MilestoneTask,
@@ -16,7 +17,10 @@ import { getSessionUser } from "@/lib/auth";
 import { formatDate, money } from "@/lib/format";
 import {
   getBilling,
+  getDeliveryStatus,
   getDocs,
+  getMilestoneDocs,
+  getMilestoneDraw,
   getMilestones,
   getPayments,
   getProgress,
@@ -25,6 +29,7 @@ import {
   getSchedules,
   getUserById,
 } from "@/lib/store";
+import type { DeliveryStatus } from "@/lib/store";
 import type { DocStatus } from "@/lib/types";
 
 const DOC_BADGE: Record<DocStatus, string> = {
@@ -54,6 +59,8 @@ export default function AdminProjectPage({
   const progress = getProgress(project.id);
 
   const schedules = getSchedules(project.id);
+  const changeOrders = schedules.filter((s) => s.kind === "CHANGE_ORDER");
+  const unfiled = getDocs(project.id).filter((d) => !d.milestoneOrder);
 
   return (
     <div className="py-2">
@@ -100,35 +107,55 @@ export default function AdminProjectPage({
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-5">
           <section className="card">
-            <h3 className="mb-4 font-display text-lg font-medium">Milestones</h3>
-            <div className="space-y-1.5">
-              {milestones.map((milestone) => (
-                <div
-                  key={milestone.id}
-                  className="rounded-xl border border-line bg-surface2/50 px-3.5 py-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-surface3 text-[12px] font-semibold text-ink-2">
-                      {milestone.order}
-                    </span>
-                    <div className="min-w-0 flex-1 truncate text-[14px] font-medium">
-                      {milestone.name}
-                    </div>
-                    <MilestoneControl id={milestone.id} status={milestone.status} />
-                  </div>
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-lg font-medium">Milestones</h3>
+              <span className="text-[12px] text-ink-2">
+                {money(billing.paid)} collected of {money(billing.total)}
+              </span>
+            </div>
+            {/*
+              One entry per contract milestone, holding everything that happens
+              at it. Dates, the work, the draw it releases, its files and the
+              email used to live in three sections that each sorted the same
+              nine moments a different way, so reaching one stage meant working
+              down the page three times.
+            */}
+            <p className="mb-4 max-w-xl text-[12.5px] text-ink-3">
+              Everything for a stage in one place — the dates, the work, the
+              draw it releases, its files, and the email to the client.
+            </p>
 
-                  <div className="mt-2.5 pl-10">
-                    <MilestoneDates
-                      id={milestone.id}
-                      estDate={milestone.estDate}
-                      date={milestone.date}
-                    />
-                    {/*
-                      The contract's own work items. Ticking them is how the
-                      client's milestone page shows progress inside a phase
-                      that can run for weeks.
-                    */}
-                    <div className="mt-2.5 flex flex-wrap gap-2">
+            <div className="space-y-3">
+              {milestones.map((milestone) => {
+                const draw = getMilestoneDraw(project.id, milestone.order);
+                const files = getMilestoneDocs(project.id, milestone.order);
+                const delivery = getDeliveryStatus(milestone);
+                return (
+                  <div
+                    key={milestone.id}
+                    className="rounded-xl border border-line bg-surface2/50 p-3.5"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-surface3 text-[12px] font-semibold text-ink-2">
+                        {milestone.order}
+                      </span>
+                      <div className="min-w-0 flex-1 truncate text-[14px] font-medium">
+                        {milestone.name}
+                      </div>
+                      <MilestoneControl id={milestone.id} status={milestone.status} />
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 pl-10">
+                      <MilestoneDates
+                        id={milestone.id}
+                        estDate={milestone.estDate}
+                        date={milestone.date}
+                        running={milestone.status === "IN_PROGRESS"}
+                      />
+                      <DeliveryBadge delivery={delivery} />
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap gap-2 pl-10">
                       {milestone.tasks.map((task) => (
                         <MilestoneTask
                           key={task.name}
@@ -138,68 +165,73 @@ export default function AdminProjectPage({
                         />
                       ))}
                     </div>
-                    <div className="mt-2.5">
+
+                    <div className="mt-2.5 pl-10">
                       <MilestoneNote id={milestone.id} note={milestone.note} />
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
 
-          <section className="card">
-            <h3 className="mb-4 font-display text-lg font-medium">Draw Schedule</h3>
-            {/*
-              One block per schedule, never one merged list. The contract and
-              every change order number their draws from 1, so a flat list puts
-              two rows called D1 side by side with nothing to tell them apart —
-              and they are not the same kind of money. The contract draws are
-              the signed schedule; a change order is work the client added
-              later, approved and billed on its own.
-            */}
-            <div className="space-y-6">
-              {schedules.map((schedule) => {
-                const totals = getScheduleTotals(project.id, schedule.id);
-                return (
-                  <div key={schedule.id}>
-                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-display text-[15px] font-medium text-ink">
-                          {schedule.name}
-                        </h4>
-                        <span className="badge border border-gold/25 bg-gold/12 text-gold-deep">
-                          {schedule.kind === "MAIN" ? "Main Contract" : "Change Order"}
-                        </span>
+                    {draw && (
+                      <div className="mt-3 pl-10">
+                        <Sub>Draw {draw.draw}</Sub>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
+                          <div className="min-w-0 flex-1 text-[13px]">
+                            <span className="font-medium text-ink">
+                              {money(draw.amount)}
+                            </span>
+                            <span className="text-ink-3">
+                              {draw.percent > 0
+                                ? ` · ${draw.percent}%`
+                                : " · fixed fee"}
+                              {draw.dueDate ? " · due" : " · no due date yet"}
+                            </span>
+                          </div>
+                          <PaymentDueDate id={draw.id} dueDate={draw.dueDate} />
+                          <PaymentControl id={draw.id} status={draw.status} />
+                        </div>
                       </div>
-                      <div className="text-[12px] text-ink-2">
-                        {money(totals.paid)} paid · {money(totals.total)} total
+                    )}
+
+                    <div className="mt-3 pl-10">
+                      <Sub>Files</Sub>
+                      <div className="mt-1.5 space-y-1.5">
+                        {files.map((doc) => (
+                          <div
+                            key={doc.id}
+                            className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-3 py-2"
+                          >
+                            <Icon.doc className="h-4 w-4 flex-none text-gold" />
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-[13px] font-medium">
+                                {doc.name}
+                              </div>
+                              <div className="text-[11px] text-ink-3">
+                                {formatDate(doc.date)} · by {doc.by}
+                              </div>
+                            </div>
+                            <span className={`badge ${DOC_BADGE[doc.status]}`}>
+                              {DOC_LABEL[doc.status]}
+                            </span>
+                          </div>
+                        ))}
+                        <MilestoneAttach projectId={project.id} order={milestone.order} />
                       </div>
                     </div>
-                    <div className="space-y-1.5">
-                      {getPayments(project.id, schedule.id).map((payment) => (
-                        <div
-                          key={payment.id}
-                          className="flex items-center gap-3 rounded-xl border border-line bg-surface2/50 px-3.5 py-2.5"
+
+                    <div className="mt-3 pl-10">
+                      <Sub>Client email</Sub>
+                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+                        <span className="text-[12.5px] text-ink-2">
+                          {milestone.emailSentAt
+                            ? `Sent ${formatDate(milestone.emailSentAt.slice(0, 10))} by ${milestone.emailSentBy}`
+                            : "Not sent"}
+                        </span>
+                        <Link
+                          href={`/admin/projects/${project.id}/milestone/${milestone.order}/email`}
+                          className="rounded-md border border-gold/30 bg-gold/[0.08] px-3 py-1.5 text-[12.5px] font-medium text-gold-deep transition hover:border-gold/50"
                         >
-                          <span className="font-display text-sm font-semibold text-gold">
-                            D{payment.draw}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-[14px] font-medium">
-                              {payment.milestone}
-                            </div>
-                            <div className="text-[11.5px] text-ink-3">
-                              {money(payment.amount)}
-                              {payment.percent > 0
-                                ? ` · ${payment.percent}%`
-                                : " · fixed fee"}
-                              {payment.dueDate ? " · due" : " · no due date yet"}
-                            </div>
-                          </div>
-                          <PaymentDueDate id={payment.id} dueDate={payment.dueDate} />
-                          <PaymentControl id={payment.id} status={payment.status} />
-                        </div>
-                      ))}
+                          {milestone.emailSentAt ? "Review email" : "Prepare email"}
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 );
@@ -207,34 +239,97 @@ export default function AdminProjectPage({
             </div>
           </section>
 
-          <section className="card">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="font-display text-lg font-medium">Documents</h3>
-              <AddDocForm projectId={project.id} />
-            </div>
-            <div className="space-y-1.5">
-              {getDocs(project.id).map((doc) => (
-                <div
-                  key={doc.id}
-                  className="flex items-center gap-3 rounded-xl border border-line bg-surface2/50 px-3.5 py-2.5"
-                >
-                  <Icon.doc className="h-5 w-5 flex-none text-gold" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px] font-medium">
-                      {doc.name}
+          {changeOrders.length > 0 && (
+            <section className="card">
+              {/*
+                Change orders are not milestones — they are work added after
+                the contract, on their own paper and their own schedule. They
+                keep their own section rather than being threaded into a
+                sequence they were never part of.
+              */}
+              <h3 className="mb-4 font-display text-lg font-medium">
+                Change orders
+              </h3>
+              <div className="space-y-5">
+                {changeOrders.map((schedule) => {
+                  const totals = getScheduleTotals(project.id, schedule.id);
+                  return (
+                    <div key={schedule.id}>
+                      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+                        <h4 className="font-display text-[15px] font-medium text-ink">
+                          {schedule.name}
+                        </h4>
+                        <div className="text-[12px] text-ink-2">
+                          {money(totals.paid)} paid · {money(totals.total)} total
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        {getPayments(project.id, schedule.id).map((payment) => (
+                          <div
+                            key={payment.id}
+                            className="flex items-center gap-3 rounded-xl border border-line bg-surface2/50 px-3.5 py-2.5"
+                          >
+                            <span className="font-display text-sm font-semibold text-gold">
+                              D{payment.draw}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-[14px] font-medium">
+                                {payment.milestone}
+                              </div>
+                              <div className="text-[11.5px] text-ink-3">
+                                {money(payment.amount)}
+                                {payment.percent > 0
+                                  ? ` · ${payment.percent}%`
+                                  : " · fixed fee"}
+                                {payment.dueDate ? " · due" : " · no due date yet"}
+                              </div>
+                            </div>
+                            <PaymentDueDate id={payment.id} dueDate={payment.dueDate} />
+                            <PaymentControl id={payment.id} status={payment.status} />
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <div className="text-[11.5px] text-ink-3">
-                      {formatDate(doc.date)} · by {doc.by}
-                      {doc.milestone ? ` · ${doc.milestone}` : ""}
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {unfiled.length > 0 && (
+            <section className="card">
+              <div className="mb-1 flex items-center justify-between">
+                <h3 className="font-display text-lg font-medium">
+                  Other documents
+                </h3>
+                <AddDocForm projectId={project.id} />
+              </div>
+              <p className="mb-4 text-[12.5px] text-ink-3">
+                Not filed against a milestone.
+              </p>
+              <div className="space-y-1.5">
+                {unfiled.map((doc) => (
+                  <div
+                    key={doc.id}
+                    className="flex items-center gap-3 rounded-xl border border-line bg-surface2/50 px-3.5 py-2.5"
+                  >
+                    <Icon.doc className="h-5 w-5 flex-none text-gold" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[14px] font-medium">
+                        {doc.name}
+                      </div>
+                      <div className="text-[11.5px] text-ink-3">
+                        {formatDate(doc.date)} · by {doc.by}
+                      </div>
                     </div>
+                    <span className={`badge ${DOC_BADGE[doc.status]}`}>
+                      {DOC_LABEL[doc.status]}
+                    </span>
                   </div>
-                  <span className={`badge ${DOC_BADGE[doc.status]}`}>
-                    {DOC_LABEL[doc.status]}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         <div className="flex flex-col gap-5">
@@ -242,6 +337,59 @@ export default function AdminProjectPage({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Small caps label separating the parts of a milestone card. */
+function Sub({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-3">
+      {children}
+    </div>
+  );
+}
+
+/**
+ * On time or late against the date the client was given. Said plainly, with
+ * the number of days, because "slightly behind" is not something anyone can
+ * pass on to an owner.
+ */
+function DeliveryBadge({ delivery }: { delivery: DeliveryStatus }) {
+  if (delivery.state === "UNKNOWN") {
+    return (
+      <span className="text-[11.5px] text-ink-3">No forecast set</span>
+    );
+  }
+
+  const late = delivery.state === "LATE";
+  const days = Math.abs(delivery.days);
+  const plural = days === 1 ? "" : "s";
+
+  // A finished milestone is judged; a running one is only counting down. Said
+  // the same way, "18 days ahead" on work still in progress reads as beating
+  // the schedule when it only means the date has not arrived.
+  const label = delivery.settled
+    ? late
+      ? `${days} day${plural} late`
+      : days === 0
+        ? "On the day"
+        : `${days} day${plural} early`
+    : late
+      ? `${days} day${plural} overdue`
+      : days === 0
+        ? "Due today"
+        : `Due in ${days} day${plural}`;
+
+  return (
+    <span
+      className={`badge ${
+        late
+          ? "border-red-500/30 bg-red-500/10 text-red-600"
+          : "border-good/30 bg-good/[0.13] text-good"
+      }`}
+    >
+      {label}
+    </span>
   );
 }
 

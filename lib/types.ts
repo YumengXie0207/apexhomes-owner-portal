@@ -13,6 +13,9 @@ export type DocStatus = "AVAILABLE" | "PENDING" | "SIGNED";
 /** The five document groups shown on the customer Documents page, in order. */
 export type DocCategory =
   | "AGREEMENTS"
+  // Invoices and receipts. Staff attach the invoice to the milestone that
+  // releases the draw, and the client reads it next to the payment it is for.
+  | "BILLING"
   | "DESIGN"
   | "PERMITS"
   | "OWNER"
@@ -63,6 +66,9 @@ export interface Milestone {
   estDate?: string;
   /** Short status line pinned under the milestone. */
   note?: string;
+  /** When the Milestone Achieved email went out, if it has. */
+  emailSentAt?: string;
+  emailSentBy?: string;
   /** The work the contract puts inside this milestone. */
   tasks: MilestoneTask[];
 }
@@ -98,8 +104,12 @@ export interface Doc {
   by: string;
   status: DocStatus;
   category: DocCategory;
-  /** Ordinal of the build phase the document belongs to, e.g. "8th". */
-  milestone?: string;
+  /**
+   * Which of the nine contract milestones this document belongs to. It used
+   * to be an ordinal string ("8th") pointing at a sixteen-phase list that no
+   * longer exists, and that could never be joined back to anything.
+   */
+  milestoneOrder?: number;
 }
 
 export interface Message {

@@ -3,6 +3,7 @@ import { DRAW_SCHEDULE, drawAmount, scheduleTotalFor } from "./billing-schedule"
 import { CONTRACT_MILESTONES } from "./contract-milestones";
 import type {
   Doc,
+  DocCategory,
   DocStatus,
   Message,
   Milestone,
@@ -58,12 +59,62 @@ type Store = {
   ownerInfo: typeof seed.ownerInfo;
 };
 
+/**
+ * The date the sample project was written to be sitting on: mid-framing, five
+ * draws paid, the framing inspection next.
+ */
+const SEED_TODAY = "2025-08-11";
+
+const ISO_DATE = /^(\d{4}-\d{2}-\d{2})(T[\d:.]+Z?)?$/;
+
+/**
+ * Fixed seed dates age badly. A build forecast to finish in November 2025
+ * reads as four hundred days late the moment it is 2026 — correct arithmetic,
+ * useless demo, and the first thing anyone asks about. Every seeded date moves
+ * by the same number of days instead, so the sample project always sits where
+ * it was written to sit, however long afterwards it is opened, and every
+ * interval inside it is preserved exactly.
+ *
+ * Only the seed is shifted. Anything staff enter is a real date.
+ */
+function shiftSeedDates<T>(node: T, days: number): T {
+  if (days === 0) return node;
+  if (typeof node === "string") {
+    const match = ISO_DATE.exec(node);
+    if (!match) return node;
+    const moved = new Date(`${match[1]}T00:00:00`);
+    moved.setDate(moved.getDate() + days);
+    return `${moved.toISOString().slice(0, 10)}${match[2] ?? ""}` as unknown as T;
+  }
+  if (Array.isArray(node)) {
+    return node.map((item) => shiftSeedDates(item, days)) as unknown as T;
+  }
+  if (node && typeof node === "object") {
+    return Object.fromEntries(
+      Object.entries(node).map(([key, value]) => [
+        key,
+        shiftSeedDates(value, days),
+      ]),
+    ) as T;
+  }
+  return node;
+}
+
+function seedDateShift(): number {
+  const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00");
+  const base = new Date(`${SEED_TODAY}T00:00:00`);
+  return Math.round((today.getTime() - base.getTime()) / 86_400_000);
+}
+
 function createStore(): Store {
   const tag = <T,>(rows: T[]): Scoped<T>[] =>
     rows.map((row) => ({ ...row, projectId: seed.project.id }));
 
+  const shift = seedDateShift();
+  const age = <T,>(value: T): T => shiftSeedDates(value, shift);
+
   // Deep-copy so a mutation never writes back into the seed module.
-  return structuredClone({
+  return age(structuredClone({
     users: seed.users,
     projects: [seed.project],
     milestones: tag(seed.milestones),
@@ -79,7 +130,7 @@ function createStore(): Store {
     floorplans: seed.floorplans,
     referrals: seed.referrals,
     ownerInfo: seed.ownerInfo,
-  }) as Store;
+  })) as Store;
 }
 
 // Survives dev-server hot reloads, which otherwise re-evaluate this module.
@@ -362,21 +413,73 @@ export function updateMilestoneNote(id: string, note: string) {
 export function addDoc(input: {
   projectId: string;
   name: string;
-  milestone?: string;
+  milestoneOrder?: number;
+  category?: DocCategory;
   status: DocStatus;
+  by?: string;
 }) {
   const doc: Scoped<Doc> = {
     id: `doc-${Date.now()}`,
     projectId: input.projectId,
     name: input.name,
     date: new Date().toISOString().slice(0, 10),
-    by: "Marcus Rivera",
+    by: input.by ?? "Marcus Rivera",
     status: input.status,
-    category: "AGREEMENTS",
-    milestone: input.milestone,
+    category: input.category ?? "AGREEMENTS",
+    milestoneOrder: input.milestoneOrder,
   };
   db.docs.push(doc);
   return doc;
+}
+
+/** Everything filed against one milestone — contract, invoice, record, photos. */
+export const getMilestoneDocs = (projectId: string, order: number) =>
+  getDocs(projectId).filter((d) => d.milestoneOrder === order);
+
+export function recordMilestoneEmail(id: string, by: string) {
+  const milestone = db.milestones.find((m) => m.id === id);
+  if (!milestone) return;
+  milestone.emailSentAt = new Date().toISOString();
+  milestone.emailSentBy = by;
+}
+
+export type DeliveryState = "UNKNOWN" | "ON_TIME" | "LATE";
+
+export interface DeliveryStatus {
+  state: DeliveryState;
+  /** Days past the forecast. Negative means ahead of it. */
+  days: number;
+  /** True once the milestone is finished — the number stops moving. */
+  settled: boolean;
+}
+
+const DAY = 86_400_000;
+
+/**
+ * On time or late, measured against the date the team gave the client.
+ *
+ * A finished milestone is judged on when it actually landed; one still running
+ * is judged on today, so a slip shows up while there is still time to tell
+ * the client about it. With no forecast there is nothing to be late against,
+ * and the honest answer is that we do not know.
+ */
+export function getDeliveryStatus(
+  milestone: Milestone,
+  now: Date = new Date(),
+): DeliveryStatus {
+  const settled = milestone.status === "COMPLETED";
+  if (!milestone.estDate) return { state: "UNKNOWN", days: 0, settled };
+
+  const forecast = new Date(`${milestone.estDate}T00:00:00`).getTime();
+  const against = settled
+    ? milestone.date
+      ? new Date(`${milestone.date}T00:00:00`).getTime()
+      : undefined
+    : new Date(now.toISOString().slice(0, 10) + "T00:00:00").getTime();
+  if (against === undefined) return { state: "UNKNOWN", days: 0, settled };
+
+  const days = Math.round((against - forecast) / DAY);
+  return { state: days > 0 ? "LATE" : "ON_TIME", days, settled };
 }
 
 export function removeFloorplan(id: string) {

@@ -16,7 +16,19 @@
  * coordinator types is passed in — see `InviteInput`.
  */
 
-/** Verified sending domain. See docs/portal-invite-email.md. */
+/**
+ * The fallback sending identity, and the domain everything is sent from.
+ *
+ * The welcome email goes out as the coordinator personally — a client who
+ * gets their project manager's name in the From line knows who is writing,
+ * and replies land in that person's own inbox rather than a shared one. This
+ * is kept for anything sent by the company rather than by a person, and as
+ * the identity to fall back on if a coordinator has no address on file.
+ *
+ * Whoever sends, the address must be on the verified domain: a From of
+ * someone@gmail.com fails SPF and DKIM and lands in spam. See
+ * docs/portal-invite-email.md.
+ */
 export const SENDER = {
   name: "Apex Homes Project Team",
   email: "project@apexhomes.us",
@@ -493,8 +505,13 @@ ${divider()}
 export function renderInvite(input: InviteInput) {
   return {
     subject: subjectFor(input.address),
-    from: `${SENDER.name} <${SENDER.email}>`,
-    replyTo: input.coordinatorEmail,
+    // From the coordinator personally, not the shared mailbox. Reply-To is
+    // kept and set to the same address: it costs nothing, and it keeps
+    // replies pointed at the human if the From is ever changed back.
+    from: input.coordinatorEmail
+      ? `${input.coordinatorName} <${input.coordinatorEmail}>`
+      : `${SENDER.name} <${SENDER.email}>`,
+    replyTo: input.coordinatorEmail || SENDER.email,
     to: input.loginEmail,
     html: renderHtml(input),
     text: renderText(input),

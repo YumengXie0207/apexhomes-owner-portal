@@ -159,10 +159,14 @@ export function InviteForm({
               From
             </div>
             <div className="mt-1 text-[13.5px] text-ink">
-              {SENDER.name} &lt;{SENDER.email}&gt;
+              {coordinatorEmail.trim()
+                ? `${coordinatorName.trim() || SENDER.name} <${coordinatorEmail.trim()}>`
+                : `${SENDER.name} <${SENDER.email}>`}
             </div>
             <div className="mt-2 text-[12px] text-ink-3">
-              Replies go to your address below, not to this mailbox.
+              It goes out as you, and replies come straight back to you. A
+              client who sees their project manager&rsquo;s name knows who is
+              writing.
             </div>
           </div>
         </section>

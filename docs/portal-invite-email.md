@@ -36,13 +36,25 @@ This email does three jobs at once, which is why it is one email and not three:
 
 | | |
 |---|---|
-| **From** | `ApexHomes Project Team <project@apexhomes.us>` |
-| **Reply-To** | the coordinator's own address, typed per send |
+| **From** | the coordinator, by name — `Marcus Rivera <marcus@apexhomes.us>` |
+| **Reply-To** | the same address |
 | **To** | the client's portal sign-in address |
 
-**Reply-To matters more than it looks.** The body prints the coordinator's
-email, but most clients will just hit Reply. Setting Reply-To means that lands
-with the right person instead of a shared mailbox nobody owns.
+**It goes out as a person, not as a team.** This email asks the client to
+pick a meeting time and set a password, and both are easier to act on when
+the name in the From line is the person who will be building their house.
+The earlier design sent it from `project@apexhomes.us` with Reply-To set to
+the coordinator; that worked, but a shared mailbox in the From line is the
+first thing a cautious client checks before clicking a setup link.
+
+Reply-To is kept and set to the same address. It costs nothing and keeps
+replies pointed at the human if the From is ever changed back.
+
+**The address must be on the verified domain.** Sending as
+`someone@gmail.com` fails SPF and DKIM and lands in spam, so every
+coordinator who sends this needs an `@apexhomes.us` mailbox. If a coordinator
+has no address on file the code falls back to
+`ApexHomes Project Team <project@apexhomes.us>`.
 
 `project@apexhomes.us` should still be a **real, monitored mailbox**. A minority
 of clients will mail it directly regardless, and mail to an address that bounces
@@ -240,8 +252,9 @@ subtle — it is built for transactional mail from a Next.js app on Vercel.
 2. Add the DNS records it gives you — a DKIM record and an SPF record. Resend
    puts the Return-Path on a subdomain (`send.apexhomes.us`) by default, so
    **this does not touch the SPF record of your existing Google Workspace
-   mail** and cannot break day-to-day email. The visible From stays
-   `project@apexhomes.us`.
+   mail** and cannot break day-to-day email. The visible From is the
+   coordinator's own `@apexhomes.us` address, which the same domain
+   authentication covers.
 3. Add a DMARC record if `apexhomes.us` does not have one. Start at `p=none`.
 4. Put `RESEND_API_KEY` in Vercel's environment variables.
 

@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import {
+  useCallback,
+  useEffect,
   useRef,
   useState,
   useTransition,
@@ -12,6 +14,8 @@ import { Icon } from "@/components/icons";
 import {
   fileToAttachment,
   formatBytes,
+  isImageFile,
+  pastedName,
   type Attachment,
 } from "@/lib/client-files";
 import {
@@ -333,6 +337,8 @@ export function MilestoneAttach({
   const [status, setStatus] = useState<DocStatus>("AVAILABLE");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const photoInput = useRef<HTMLInputElement>(null);
@@ -343,33 +349,66 @@ export function MilestoneAttach({
    * status — it is a picture of the build, and making someone type a title
    * for each of fifteen framing shots is how photos stop getting uploaded.
    */
-  async function onPhotos(event: ChangeEvent<HTMLInputElement>) {
+  const uploadPhotos = useCallback(
+    async (picked: File[]) => {
+      const images = picked.filter(isImageFile);
+      if (!images.length) return;
+      setError("");
+      setBusy(true);
+      try {
+        for (const raw of images) {
+          const attachment = await fileToAttachment(raw);
+          await attachMilestoneDoc({
+            projectId,
+            milestoneOrder: order,
+            name: attachment.name,
+            category: "PHOTOS",
+            status: "AVAILABLE",
+            url: attachment.url,
+            mime: attachment.mime,
+            size: attachment.size,
+          });
+        }
+        router.refresh();
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Couldn't read that.");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [projectId, order, router],
+  );
+
+  function onPhotos(event: ChangeEvent<HTMLInputElement>) {
     const picked = [...(event.target.files ?? [])];
     event.target.value = "";
-    if (!picked.length) return;
-    setError("");
-    setBusy(true);
-    try {
-      for (const raw of picked) {
-        const attachment = await fileToAttachment(raw);
-        await attachMilestoneDoc({
-          projectId,
-          milestoneOrder: order,
-          name: attachment.name,
-          category: "PHOTOS",
-          status: "AVAILABLE",
-          url: attachment.url,
-          mime: attachment.mime,
-          size: attachment.size,
-        });
-      }
-      router.refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Couldn't read that.");
-    } finally {
-      setBusy(false);
-    }
+    void uploadPhotos(picked);
   }
+
+  /**
+   * An inspection photo is usually already on the clipboard — cropped out of
+   * a report, grabbed off a phone screen, snipped from the City's portal.
+   * Making someone save it to disk first so they can pick it back off disk is
+   * the kind of step that ends with the photo never being attached.
+   *
+   * The listener is on the window rather than the box, because a paste with a
+   * non-editable element focused does not reliably reach that element. It is
+   * only live while this particular box holds focus, so two milestones open at
+   * once cannot both claim the same paste.
+   */
+  useEffect(() => {
+    if (!focused) return;
+    const onPaste = (event: ClipboardEvent) => {
+      const files = [...(event.clipboardData?.files ?? [])].filter(isImageFile);
+      if (!files.length) return;
+      event.preventDefault();
+      void uploadPhotos(
+        files.map((file) => new File([file], pastedName(file), { type: file.type })),
+      );
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [focused, uploadPhotos]);
 
   /** Paperwork keeps the form: an invoice wants a title the client can read. */
   async function onFile(event: ChangeEvent<HTMLInputElement>) {
@@ -434,6 +473,42 @@ export function MilestoneAttach({
           <Icon.photo className="h-3.5 w-3.5" />
           {busy ? "Uploading…" : "Add photos"}
         </button>
+
+        {/*
+          The paste target is its own box rather than the button above,
+          because clicking that button opens the file picker and a picker
+          takes the focus a paste needs. Click here instead and the box keeps
+          focus, so one click and ⌘V puts a screenshot on the milestone.
+        */}
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label="Paste a photo here"
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            void uploadPhotos([...event.dataTransfer.files]);
+          }}
+          className={`flex cursor-text items-center gap-1.5 rounded-lg border border-dashed px-2.5 py-1.5 text-[12.5px] font-medium outline-none transition ${
+            dragging || focused
+              ? "border-gold/60 bg-gold/[0.08] text-gold-deep"
+              : "border-lineStrong text-ink-3 hover:border-gold/40"
+          }`}
+        >
+          <Icon.plus className="h-3.5 w-3.5" />
+          {dragging
+            ? "Drop to upload"
+            : focused
+              ? "Ready — press ⌘V"
+              : "Click here, then paste"}
+        </div>
         <button
           onClick={() => setOpen(true)}
           className="flex items-center gap-1.5 rounded-lg border border-dashed border-lineStrong px-2.5 py-1.5 text-[12.5px] font-medium text-ink-2 transition hover:border-gold/40 hover:text-gold-bright"

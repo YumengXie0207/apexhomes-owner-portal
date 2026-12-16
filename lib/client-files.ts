@@ -96,6 +96,22 @@ export async function fileToAttachment(file: File): Promise<Attachment> {
   };
 }
 
+/**
+ * A name for a file that arrived without a useful one.
+ *
+ * Every screenshot pasted from the clipboard is called "image.png", so a
+ * milestone with four of them ends up with four identical rows. The date and
+ * time at least say which is which.
+ */
+export function pastedName(file: File): string {
+  const stamp = new Date()
+    .toLocaleString("sv-SE")
+    .replace(/[: ]/g, "-")
+    .slice(0, 19);
+  const ext = file.name.includes(".") ? file.name.split(".").pop() : "png";
+  return `pasted-${stamp}.${ext}`;
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;

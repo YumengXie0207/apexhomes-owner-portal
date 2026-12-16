@@ -8,6 +8,7 @@ import type {
   Message,
   Milestone,
   MilestoneStatus,
+  MilestoneTrack,
   Payment,
   PaymentStatus,
   PortalInvite,
@@ -39,6 +40,7 @@ import { SETUP_LINK_HOURS } from "./invite";
 type Store = {
   users: typeof seed.users;
   projects: Project[];
+  milestoneTracks: Scoped<MilestoneTrack>[];
   milestones: Scoped<Milestone>[];
   updates: Scoped<Update>[];
   schedules: Scoped<Schedule>[];
@@ -117,6 +119,7 @@ function createStore(): Store {
   return age(structuredClone({
     users: seed.users,
     projects: [seed.project],
+    milestoneTracks: tag(seed.milestoneTracks),
     milestones: tag(seed.milestones),
     updates: tag(seed.updates),
     schedules: tag(seed.schedules),
@@ -164,10 +167,36 @@ export const getProjectById = (id: string) =>
 export const getProjectForCustomer = (customerId: string) =>
   db.projects.find((p) => p.customerId === customerId);
 
-export const getMilestones = (projectId: string) =>
+export const getMilestoneTracks = (projectId: string) =>
+  db.milestoneTracks.filter((t) => t.projectId === projectId);
+
+/** The track the contract, the money and the build stage all hang off. */
+export const getContractTrack = (projectId: string) =>
+  getMilestoneTracks(projectId).find((t) => t.kind === "CONTRACT");
+
+/** Every milestone in the project, contract and additional scopes alike. */
+export const getAllMilestones = (projectId: string) =>
   db.milestones
     .filter((m) => m.projectId === projectId)
     .sort((a, b) => a.order - b.order);
+
+export const getTrackMilestones = (projectId: string, trackId: string) =>
+  getAllMilestones(projectId).filter((m) => m.trackId === trackId);
+
+/**
+ * The contract's milestones, and only those.
+ *
+ * Everything derived — progress, the current build stage, what comes next —
+ * reads this rather than every milestone in the project. A property that also
+ * carries an AB 1033 conversion has milestones the ADU contract never
+ * mentions, and letting those move the completion percentage shown beside the
+ * contract value would make that figure mean nothing.
+ */
+export const getMilestones = (projectId: string) => {
+  const contract = getContractTrack(projectId);
+  if (!contract) return getAllMilestones(projectId);
+  return getTrackMilestones(projectId, contract.id);
+};
 
 export const getCurrentMilestone = (projectId: string) =>
   getMilestones(projectId).find((m) => m.status === "IN_PROGRESS");
@@ -217,7 +246,7 @@ export const getOwnerInfo = () => db.ownerInfo;
  * original reaches 47% from 7 complete + 1 running out of 16.
  */
 export const getMilestoneByOrder = (projectId: string, order: number) =>
-  getMilestones(projectId).find((m) => m.order === order);
+  getAllMilestones(projectId).find((m) => m.order === order);
 
 /**
  * The draw this milestone releases. Milestone order and main-contract draw
@@ -447,6 +476,99 @@ export const isPhoto = (doc: Doc) => Boolean(doc.mime?.startsWith("image/"));
 
 export function removeDoc(id: string) {
   db.docs = db.docs.filter((d) => d.id !== id);
+}
+
+/**
+ * A second scope under the same project.
+ *
+ * Named by the PM, because the names are not ours to guess: "AB 1033 Condo
+ * Conversion" and "SB 9 Lot Split" are the two we have been told about, and
+ * the next one will be something else again.
+ */
+export function createMilestoneTrack(input: {
+  projectId: string;
+  name: string;
+  note?: string;
+}): MilestoneTrack {
+  const track: Scoped<MilestoneTrack> = {
+    id: `trk-${Date.now()}-${db.milestoneTracks.length + 1}`,
+    projectId: input.projectId,
+    name: input.name,
+    kind: "ADDITIONAL",
+    note: input.note?.trim() || undefined,
+  };
+  db.milestoneTracks.push(track);
+  return track;
+}
+
+export function renameMilestoneTrack(id: string, name: string) {
+  const track = db.milestoneTracks.find((t) => t.id === id);
+  if (track && name.trim()) track.name = name.trim();
+}
+
+/** Removes a scope and everything in it. Never the contract's own. */
+export function removeMilestoneTrack(id: string) {
+  const track = db.milestoneTracks.find((t) => t.id === id);
+  if (!track || track.kind === "CONTRACT") return;
+  db.milestones = db.milestones.filter((m) => m.trackId !== id);
+  db.milestoneTracks = db.milestoneTracks.filter((t) => t.id !== id);
+}
+
+/**
+ * One more milestone, at the end of a track.
+ *
+ * The order continues the project's own numbering rather than restarting per
+ * track, so `/timeline/8` still names exactly one milestone and a document
+ * filed against a milestone still has somewhere unambiguous to point.
+ */
+export function addMilestone(input: {
+  projectId: string;
+  trackId: string;
+  name: string;
+  description?: string;
+}): Milestone {
+  const highest = getAllMilestones(input.projectId).reduce(
+    (max, m) => Math.max(max, m.order),
+    0,
+  );
+  const milestone: Scoped<Milestone> = {
+    id: `ms-${Date.now()}-${highest + 1}`,
+    projectId: input.projectId,
+    trackId: input.trackId,
+    order: highest + 1,
+    name: input.name.trim(),
+    description: input.description?.trim() || "",
+    status: "UPCOMING",
+    tasks: [],
+  };
+  db.milestones.push(milestone);
+  return milestone;
+}
+
+/**
+ * True for a milestone someone added by hand.
+ *
+ * The contract's own nine are fixed — they are the agreement, and a portal
+ * that can delete one of them is a portal that can disagree with the
+ * contract. Everything else a PM put there, so a PM can take it away.
+ */
+export function isAddedMilestone(milestone: Milestone): boolean {
+  const track = db.milestoneTracks.find((t) => t.id === milestone.trackId);
+  if (!track) return true;
+  return track.kind !== "CONTRACT" || milestone.order > DRAW_SCHEDULE.length;
+}
+
+/** Removes a milestone the PM added. Never one of the contract's nine. */
+export function removeMilestone(id: string): boolean {
+  const milestone = db.milestones.find((m) => m.id === id);
+  if (!milestone) return false;
+  if (!isAddedMilestone(milestone)) return false;
+  db.milestones = db.milestones.filter((m) => m.id !== id);
+  // Anything filed against it would otherwise point at nothing.
+  db.docs = db.docs.map((d) =>
+    d.milestoneOrder === milestone.order ? { ...d, milestoneOrder: undefined } : d,
+  );
+  return true;
 }
 
 export function recordMilestoneEmail(id: string, by: string) {
@@ -835,6 +957,14 @@ export function createProject(input: {
   };
   db.projects.push(project);
 
+  const contractTrack: Scoped<MilestoneTrack> = {
+    id: `trk-${stamp}-contract`,
+    projectId: id,
+    name: "Contract milestones",
+    kind: "CONTRACT",
+  };
+  db.milestoneTracks.push(contractTrack);
+
   const template = milestoneTemplate();
   for (const [index, row] of template.entries()) {
     // The contract is signed before the project exists — that is what opens
@@ -845,6 +975,7 @@ export function createProject(input: {
     db.milestones.push({
       id: `ms-${stamp}-${row.order}`,
       projectId: id,
+      trackId: contractTrack.id,
       order: row.order,
       name: row.name,
       description: row.description,

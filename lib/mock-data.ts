@@ -5,6 +5,7 @@ import type {
   Message,
   Milestone,
   MilestoneStatus,
+  MilestoneTrack,
   Payment,
   Project,
   Referral,
@@ -119,12 +120,20 @@ const MILESTONE_STATE: {
   { status: "UPCOMING", estDate: "2025-11-14" },
 ];
 
+/** The id every seeded milestone hangs off. */
+export const CONTRACT_TRACK_ID = "trk-contract";
+
+export const milestoneTracks: MilestoneTrack[] = [
+  { id: CONTRACT_TRACK_ID, name: "Contract milestones", kind: "CONTRACT" },
+];
+
 export const milestones: Milestone[] = CONTRACT_MILESTONES.map((def, index) => {
   const state = MILESTONE_STATE[index];
   const done =
     state.tasksDone ?? (state.status === "COMPLETED" ? def.tasks.length : 0);
   return {
     id: `ms-${String(def.order).padStart(2, "0")}`,
+    trackId: CONTRACT_TRACK_ID,
     order: def.order,
     name: def.name,
     description: def.description,

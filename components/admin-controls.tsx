@@ -20,7 +20,11 @@ import {
 } from "@/lib/client-files";
 import {
   addDocument,
+  addMilestone,
   attachMilestoneDoc,
+  createMilestoneTrack,
+  removeMilestone,
+  removeMilestoneTrack,
   removeMilestoneDoc,
   setMilestoneDate,
   setMilestoneNote,
@@ -718,5 +722,259 @@ export function AddDocForm({ projectId }: { projectId: string }) {
         <span className="w-full text-[12.5px] text-red-600">{error}</span>
       )}
     </form>
+  );
+}
+
+/* ------------------------------------------------------------- scopes */
+
+const INLINE_INPUT =
+  "w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none transition focus:border-gold/40";
+
+const INLINE_PRIMARY =
+  "rounded-lg bg-gold px-3 py-2 text-[12.5px] font-medium text-onGold transition hover:bg-gold-bright disabled:opacity-50";
+
+const INLINE_GHOST =
+  "rounded-lg border border-line px-3 py-2 text-[12.5px] font-medium text-ink-2 transition hover:border-gold/30";
+
+const DASHED_BUTTON =
+  "flex items-center gap-1.5 rounded-lg border border-dashed border-lineStrong px-2.5 py-1.5 text-[12.5px] font-medium text-ink-2 transition hover:border-gold/40 hover:text-gold-bright";
+
+/**
+ * One more milestone on an existing track.
+ *
+ * The contract's nine are fixed, but they are not the whole of what a PM has
+ * to track — a build can acquire a step the contract never named, and the
+ * alternative to this button is a milestone kept in someone's head.
+ */
+export function AddMilestone({
+  projectId,
+  trackId,
+}: {
+  projectId: string;
+  trackId: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+
+  if (!open) {
+    return (
+      <button onClick={() => setOpen(true)} className={DASHED_BUTTON}>
+        <Icon.plus className="h-3.5 w-3.5" /> Add milestone
+      </button>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!name.trim()) return;
+        startTransition(async () => {
+          await addMilestone({
+            projectId,
+            trackId,
+            name: name.trim(),
+            description: description.trim() || undefined,
+          });
+          setName("");
+          setDescription("");
+          setOpen(false);
+          router.refresh();
+        });
+      }}
+      className="space-y-2 rounded-xl border border-line bg-surface p-3"
+    >
+      <input
+        autoFocus
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        placeholder="Milestone name"
+        className={INLINE_INPUT}
+      />
+      <input
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        placeholder="What it covers (optional)"
+        className={INLINE_INPUT}
+      />
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={pending || !name.trim()}
+          className={INLINE_PRIMARY}
+        >
+          {pending ? "Adding…" : "Add milestone"}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className={INLINE_GHOST}>
+          Cancel
+        </button>
+      </div>
+      <p className="text-[11.5px] text-ink-3">
+        It goes on the end of this list as Upcoming, with no draw against it.
+      </p>
+    </form>
+  );
+}
+
+/**
+ * A second scope under the same project — an AB 1033 conversion, an SB 9 lot
+ * split. Rare, but when it happens it is the same address, the same client
+ * and the same PM, so a whole second project would duplicate all three.
+ */
+export function AddMilestoneTrack({ projectId }: { projectId: string }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [note, setNote] = useState("");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+
+  if (!open) {
+    return (
+      <button onClick={() => setOpen(true)} className={DASHED_BUTTON}>
+        <Icon.plus className="h-3.5 w-3.5" /> Add milestone section
+      </button>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!name.trim()) return;
+        startTransition(async () => {
+          await createMilestoneTrack({
+            projectId,
+            name: name.trim(),
+            note: note.trim() || undefined,
+          });
+          setName("");
+          setNote("");
+          setOpen(false);
+          router.refresh();
+        });
+      }}
+      className="space-y-2 rounded-xl border border-line bg-surface p-3"
+    >
+      <input
+        autoFocus
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        placeholder="e.g. AB 1033 Condo Conversion"
+        className={INLINE_INPUT}
+      />
+      <input
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        placeholder="One line for the client (optional)"
+        className={INLINE_INPUT}
+      />
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={pending || !name.trim()}
+          className={INLINE_PRIMARY}
+        >
+          {pending ? "Adding…" : "Add section"}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className={INLINE_GHOST}>
+          Cancel
+        </button>
+      </div>
+      <p className="text-[11.5px] text-ink-3">
+        It starts empty, carries no draws, and does not move the project&rsquo;s
+        completion percentage — that figure answers for the contract.
+      </p>
+    </form>
+  );
+}
+
+/** Removes a milestone the PM added. Never one of the contract's nine. */
+export function RemoveMilestone({ id }: { id: string }) {
+  const [armed, setArmed] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+
+  if (!armed) {
+    return (
+      <button
+        onClick={() => setArmed(true)}
+        title="Remove this milestone"
+        className="rounded-md p-1.5 text-ink-3 transition hover:bg-red-500/10 hover:text-red-600"
+      >
+        <Icon.trash className="h-3.5 w-3.5" />
+      </button>
+    );
+  }
+
+  return (
+    <span className="flex items-center gap-1.5">
+      <button
+        onClick={() =>
+          startTransition(async () => {
+            await removeMilestone({ milestoneId: id });
+            router.refresh();
+          })
+        }
+        disabled={pending}
+        className="rounded-md border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11.5px] font-medium text-red-600 disabled:opacity-50"
+      >
+        {pending ? "Removing…" : "Remove"}
+      </button>
+      <button
+        onClick={() => setArmed(false)}
+        className="rounded-md px-2 py-1 text-[11.5px] text-ink-3 hover:text-ink"
+      >
+        Keep
+      </button>
+    </span>
+  );
+}
+
+/** Removes a whole added scope, and the milestones inside it. */
+export function RemoveMilestoneTrack({ id, count }: { id: string; count: number }) {
+  const [armed, setArmed] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+
+  if (!armed) {
+    return (
+      <button
+        onClick={() => setArmed(true)}
+        className="text-[11.5px] text-ink-3 transition hover:text-red-600"
+      >
+        Remove section
+      </button>
+    );
+  }
+
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className="text-[11.5px] text-ink-2">
+        {count === 0
+          ? "Remove this empty section?"
+          : `Remove it and its ${count} milestone${count === 1 ? "" : "s"}?`}
+      </span>
+      <button
+        onClick={() =>
+          startTransition(async () => {
+            await removeMilestoneTrack({ trackId: id });
+            router.refresh();
+          })
+        }
+        disabled={pending}
+        className="rounded-md border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11.5px] font-medium text-red-600 disabled:opacity-50"
+      >
+        {pending ? "Removing…" : "Remove"}
+      </button>
+      <button
+        onClick={() => setArmed(false)}
+        className="rounded-md px-2 py-1 text-[11.5px] text-ink-3 hover:text-ink"
+      >
+        Keep
+      </button>
+    </span>
   );
 }

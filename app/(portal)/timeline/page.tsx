@@ -2,7 +2,12 @@ import Link from "next/link";
 import { CompletedMilestones } from "@/components/completed-milestones";
 import { Icon } from "@/components/icons";
 import { formatDate, formatDateOr } from "@/lib/format";
-import { getMilestones } from "@/lib/store";
+import {
+  getContractTrack,
+  getMilestoneTracks,
+  getMilestones,
+  getTrackMilestones,
+} from "@/lib/store";
 import { requirePortalProject } from "@/lib/auth";
 import type { Milestone } from "@/lib/types";
 
@@ -25,6 +30,16 @@ export default function TimelinePage() {
   const milestones = getMilestones(project.id);
   const completed = milestones.filter((m) => m.status === "COMPLETED");
   const rest = milestones.filter((m) => m.status !== "COMPLETED");
+
+  // Work on this property that the ADU contract says nothing about — an
+  // AB 1033 conversion, an SB 9 lot split. Shown under the contract timeline
+  // rather than threaded into it: they run on their own approvals, and mixing
+  // them would make the build look longer than it is.
+  const contract = getContractTrack(project.id);
+  const extras = getMilestoneTracks(project.id)
+    .filter((track) => track.id !== contract?.id)
+    .map((track) => ({ track, rows: getTrackMilestones(project.id, track.id) }))
+    .filter((entry) => entry.rows.length > 0);
 
   return (
     <div className="py-6">
@@ -52,6 +67,28 @@ export default function TimelinePage() {
           />
         ))}
       </div>
+
+      {extras.map(({ track, rows }) => (
+        <section key={track.id} className="mt-8">
+          <h2 className="font-display text-[22px] font-medium text-ink">
+            {track.name}
+          </h2>
+          <p className="mt-1 max-w-xl text-[13.5px] text-ink-2">
+            {track.note ||
+              "Separate work on your property, alongside the ADU build."}
+          </p>
+          <div className="mt-5 pl-2">
+            {rows.map((milestone, i) => (
+              <MilestoneRow
+                key={milestone.id}
+                milestone={milestone}
+                label={i + 1}
+                isLast={i === rows.length - 1}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
@@ -59,9 +96,12 @@ export default function TimelinePage() {
 function MilestoneRow({
   milestone,
   isLast = false,
+  label,
 }: {
   milestone: Milestone;
   isLast?: boolean;
+  /** Position within its own section; defaults to the contract numbering. */
+  label?: number;
 }) {
   const done = milestone.status === "COMPLETED";
   const running = milestone.status === "IN_PROGRESS";
@@ -112,7 +152,7 @@ function MilestoneRow({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h4 className="font-display text-[17.5px] font-medium text-ink">
-              {milestone.order}. {milestone.name}
+              {label ?? milestone.order}. {milestone.name}
             </h4>
             <div className="mt-0.5 text-xs text-ink-3">
               <span className="text-gold-deep">{timing}</span>
@@ -144,8 +184,9 @@ function MilestoneRow({
           Approved" from reading as a single opaque step.
         */}
         <div className="mt-3.5 flex items-center gap-1.5 text-[12.5px] font-medium text-gold-deep">
-          {doneTasks} of {milestone.tasks.length} item
-          {milestone.tasks.length === 1 ? "" : "s"} complete
+          {milestone.tasks.length > 0
+            ? `${doneTasks} of ${milestone.tasks.length} item${milestone.tasks.length === 1 ? "" : "s"} complete`
+            : "See the detail"}
           <span aria-hidden>→</span>
         </div>
       </Link>

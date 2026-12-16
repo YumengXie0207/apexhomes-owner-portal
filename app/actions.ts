@@ -168,6 +168,46 @@ export async function removeMilestoneDoc(input: { docId: string }) {
   revalidatePath("/", "layout");
 }
 
+export async function createMilestoneTrack(input: {
+  projectId: string;
+  name: string;
+  note?: string;
+}) {
+  requireStaff();
+  const track = store.createMilestoneTrack(input);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+  return { id: track.id };
+}
+
+export async function removeMilestoneTrack(input: { trackId: string }) {
+  requireStaff();
+  store.removeMilestoneTrack(input.trackId);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
+export async function addMilestone(input: {
+  projectId: string;
+  trackId: string;
+  name: string;
+  description?: string;
+}) {
+  requireStaff();
+  const milestone = store.addMilestone(input);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+  return { id: milestone.id, order: milestone.order };
+}
+
+export async function removeMilestone(input: { milestoneId: string }) {
+  requireStaff();
+  const removed = store.removeMilestone(input.milestoneId);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+  return { removed };
+}
+
 export async function sendMilestoneEmail(input: { milestoneId: string }) {
   const me = requireStaff();
   // The prototype sends nothing. It records that the email went out, the same

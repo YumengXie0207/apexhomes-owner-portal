@@ -6,6 +6,8 @@ import {
   getMilestoneByOrder,
   getMilestoneDocs,
   getMilestoneDraw,
+  getMilestoneTracks,
+  getTrackMilestones,
   isPhoto,
 } from "@/lib/store";
 import { requirePortalProject } from "@/lib/auth";
@@ -37,7 +39,21 @@ export default function MilestoneDetailPage({
     : undefined;
   if (!milestone) notFound();
 
-  const draw = getMilestoneDraw(project.id, milestone.order);
+  // A milestone on an added scope has no contract draw and no place in the
+  // nine, so it is labelled by its own section instead.
+  const track = getMilestoneTracks(project.id).find(
+    (t) => t.id === milestone.trackId,
+  );
+  const isContract = track?.kind === "CONTRACT";
+  const position = isContract
+    ? milestone.order
+    : getTrackMilestones(project.id, milestone.trackId).findIndex(
+        (m) => m.id === milestone.id,
+      ) + 1;
+
+  const draw = isContract
+    ? getMilestoneDraw(project.id, milestone.order)
+    : undefined;
   const files = getMilestoneDocs(project.id, milestone.order);
   const photos = files.filter(isPhoto);
   const papers = files.filter((d) => !isPhoto(d));
@@ -56,7 +72,9 @@ export default function MilestoneDetailPage({
       <div className="stagger mt-3 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-[11px] uppercase tracking-[0.2em] text-ink-3">
-            Milestone {milestone.order} of 9
+            {isContract
+              ? `Milestone ${milestone.order} of 9`
+              : `${track?.name ?? "Additional scope"} · step ${position}`}
           </div>
           <h1 className="mt-1 font-display text-[28px] font-semibold leading-tight text-ink sm:text-[32px]">
             {milestone.name}
@@ -200,11 +218,21 @@ export default function MilestoneDetailPage({
         </div>
       )}
 
+      {milestone.tasks.length > 0 && (
+        <>
       <h2 className="mt-8 font-display text-[20px] font-medium text-ink">
         What this milestone covers
       </h2>
+      {/*
+        Only the contract's own milestones can claim to quote the contract.
+        A step added to a separate scope has wording someone here wrote, and
+        saying otherwise about an AB 1033 filing would be a small lie on the
+        one page a client reads most carefully.
+      */}
       <p className="mt-1 max-w-2xl text-[13.5px] text-ink-3">
-        Taken from your signed contract, word for word.
+        {isContract
+          ? "Taken from your signed contract, word for word."
+          : `Part of ${track?.name ?? "this scope"}, outside the ADU contract.`}
       </p>
 
       <div className="mt-4 space-y-2.5">
@@ -229,6 +257,8 @@ export default function MilestoneDetailPage({
           </div>
         ))}
       </div>
+        </>
+      )}
     </div>
   );
 }

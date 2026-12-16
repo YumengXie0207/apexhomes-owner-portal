@@ -57,8 +57,41 @@ export interface MilestoneTask {
   done: boolean;
 }
 
+/**
+ * A group of milestones inside one project.
+ *
+ * Most ADU builds are one scope and one track: the contract's nine. But a
+ * single property can carry work the ADU contract says nothing about — an
+ * AB 1033 condo conversion, an SB 9 lot split — running on its own approvals
+ * and its own timeline. It is the same project to the owner and the same PM
+ * doing it, so it belongs on the same page rather than in a second project
+ * that duplicates the address, the client and the documents.
+ *
+ * The CONTRACT track is the one the money hangs off: progress, billing and a
+ * ticket's build stage are all read from it alone, so adding an SB 9 track
+ * cannot move the completion percentage or change which stage a ticket is
+ * filed under.
+ */
+export type TrackKind = "CONTRACT" | "ADDITIONAL";
+
+export interface MilestoneTrack {
+  id: string;
+  name: string;
+  kind: TrackKind;
+  /** One line saying what this scope is. Shown to the client. */
+  note?: string;
+}
+
 export interface Milestone {
   id: string;
+  /** The track this milestone belongs to. */
+  trackId: string;
+  /**
+   * Position in the project, unique across tracks. For the contract's nine
+   * this is also the draw number, which is how a milestone finds the draw it
+   * releases. Milestones added by hand continue the numbering and match no
+   * draw, which is correct: nothing in the contract pays for them.
+   */
   order: number;
   name: string;
   description: string;

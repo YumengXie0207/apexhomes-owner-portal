@@ -2,11 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   AddDocForm,
+  AddMilestone,
+  AddMilestoneTrack,
   MilestoneControl,
   MilestoneAttach,
   MilestoneDates,
   MilestoneNote,
   RemoveAttachment,
+  RemoveMilestone,
+  RemoveMilestoneTrack,
   MilestoneTask,
   PaymentControl,
   PaymentDueDate,
@@ -23,11 +27,13 @@ import {
   getDocs,
   getMilestoneDocs,
   getMilestoneDraw,
-  getMilestones,
+  getMilestoneTracks,
   getPayments,
   getProgress,
   getProjectById,
   getScheduleTotals,
+  getTrackMilestones,
+  isAddedMilestone,
   isPhoto,
   getSchedules,
   getUserById,
@@ -77,7 +83,7 @@ export default function AdminProjectPage({
 
   const user = getSessionUser()!;
   const customer = getUserById(project.customerId)!;
-  const milestones = getMilestones(project.id);
+  const tracks = getMilestoneTracks(project.id);
   const billing = getBilling(project.id);
   const progress = getProgress(project.id);
 
@@ -129,28 +135,53 @@ export default function AdminProjectPage({
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-5">
-          <section className="card">
+          {/*
+            One section per scope. Almost always that is just the contract's
+            nine; a property that also carries an AB 1033 conversion or an
+            SB 9 lot split gets a second section rather than a second project
+            duplicating the same address, client and documents.
+          */}
+          {tracks.map((track) => {
+            const isContract = track.kind === "CONTRACT";
+            const rows = getTrackMilestones(project.id, track.id);
+            return (
+          <section key={track.id} className="card">
             <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-lg font-medium">Milestones</h3>
-              <span className="text-[12px] text-ink-2">
-                {money(billing.paid)} collected of {money(billing.total)}
-              </span>
+              <h3 className="font-display text-lg font-medium">
+                {isContract ? "Milestones" : track.name}
+              </h3>
+              {isContract ? (
+                <span className="text-[12px] text-ink-2">
+                  {money(billing.paid)} collected of {money(billing.total)}
+                </span>
+              ) : (
+                <RemoveMilestoneTrack id={track.id} count={rows.length} />
+              )}
             </div>
             {/*
-              One entry per contract milestone, holding everything that happens
-              at it. Dates, the work, the draw it releases, its files and the
-              email used to live in three sections that each sorted the same
-              nine moments a different way, so reaching one stage meant working
+              One entry per milestone, holding everything that happens at it.
+              Dates, the work, the draw it releases, its files and the email
+              used to live in three sections that each sorted the same nine
+              moments a different way, so reaching one stage meant working
               down the page three times.
             */}
             <p className="mb-4 max-w-xl text-[12.5px] text-ink-3">
-              Everything for a stage in one place — the dates, the work, the
-              draw it releases, its files, and the email to the client.
+              {isContract
+                ? "Everything for a stage in one place — the dates, the work, the draw it releases, its files, and the email to the client."
+                : track.note ||
+                  "A separate scope on this property. It carries no contract draws and does not move the project's completion percentage."}
             </p>
 
+            {rows.length === 0 ? (
+              <p className="mb-3 rounded-xl border border-dashed border-lineStrong px-3.5 py-4 text-[12.5px] text-ink-3">
+                Nothing in this section yet.
+              </p>
+            ) : (
             <CollapsibleGroup>
-              {milestones.map((milestone) => {
-                const draw = getMilestoneDraw(project.id, milestone.order);
+              {rows.map((milestone, index) => {
+                const draw = isContract
+                  ? getMilestoneDraw(project.id, milestone.order)
+                  : undefined;
                 const files = getMilestoneDocs(project.id, milestone.order);
                 const photos = files.filter(isPhoto);
                 const papers = files.filter((d) => !isPhoto(d));
@@ -184,7 +215,7 @@ export default function AdminProjectPage({
                     head={
                       <>
                         <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-surface3 text-[12px] font-semibold text-ink-2">
-                          {milestone.order}
+                          {isContract ? milestone.order : index + 1}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-[14px] font-medium">
@@ -213,6 +244,11 @@ export default function AdminProjectPage({
                         date={milestone.date}
                         running={milestone.status === "IN_PROGRESS"}
                       />
+                      {isAddedMilestone(milestone) && (
+                        <span className="ml-auto">
+                          <RemoveMilestone id={milestone.id} />
+                        </span>
+                      )}
                     </div>
 
                     <div className="mt-2.5 flex flex-wrap gap-2">
@@ -325,7 +361,16 @@ export default function AdminProjectPage({
                 );
               })}
             </CollapsibleGroup>
+            )}
+
+            <div className="mt-3">
+              <AddMilestone projectId={project.id} trackId={track.id} />
+            </div>
           </section>
+            );
+          })}
+
+          <AddMilestoneTrack projectId={project.id} />
 
           {changeOrders.length > 0 && (
             <section className="card">

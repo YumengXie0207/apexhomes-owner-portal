@@ -26,7 +26,13 @@ export type DocCategory =
 
 export type ReferralStatus = "INVITED" | "BUILDING" | "REWARDED";
 
-export type ScheduleKind = "MAIN" | "CHANGE_ORDER";
+/**
+ * MAIN is the signed contract's own draw schedule. CHANGE_ORDER is work added
+ * after it, on its own paper. ADDITIONAL is a separate scope on the same
+ * property — an AB 1033 conversion, an SB 9 lot split — which is neither the
+ * contract nor a change to it.
+ */
+export type ScheduleKind = "MAIN" | "CHANGE_ORDER" | "ADDITIONAL";
 
 export interface User {
   id: string;
@@ -55,6 +61,12 @@ export interface MilestoneTask {
   /** The contract's own wording for the work. */
   description: string;
   done: boolean;
+  /**
+   * Typed by a PM rather than taken from the contract. Only these can be
+   * removed again — a contract line is not ours to delete, and the client is
+   * told the rest are quoted word for word.
+   */
+  added?: boolean;
 }
 
 /**
@@ -124,6 +136,15 @@ export interface Payment {
    */
   dueDate?: string;
   status: PaymentStatus;
+  /**
+   * Set when a draw was attached to a milestone by hand.
+   *
+   * The contract's own nine need no such link: milestone order and draw
+   * number are the same column of the same table, so they match by
+   * construction. Anything a PM adds has no such guarantee and says outright
+   * which milestone it belongs to.
+   */
+  milestoneId?: string;
 }
 
 export interface Schedule {
@@ -131,6 +152,8 @@ export interface Schedule {
   kind: ScheduleKind;
   name: string;
   total: number;
+  /** Set on an ADDITIONAL schedule: the milestone section it bills for. */
+  trackId?: string;
 }
 
 export interface Doc {

@@ -137,7 +137,11 @@ export default function PaymentsPage() {
                   {schedule.name}
                 </h2>
                 <span className="badge border border-gold/25 bg-gold/12 text-gold-deep">
-                  {schedule.kind === "MAIN" ? "Main Contract" : "Change Order"}
+                  {schedule.kind === "MAIN"
+                    ? "Main Contract"
+                    : schedule.kind === "CHANGE_ORDER"
+                      ? "Change Order"
+                      : "Separate Scope"}
                 </span>
               </div>
               <div className="text-[13px] text-ink-2">

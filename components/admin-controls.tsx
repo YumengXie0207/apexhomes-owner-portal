@@ -21,10 +21,14 @@ import {
 import {
   addDocument,
   addMilestone,
+  addMilestoneTask,
   attachMilestoneDoc,
   createMilestoneTrack,
   removeMilestone,
+  removeMilestoneDraw,
+  removeMilestoneTask,
   removeMilestoneTrack,
+  setMilestoneDraw,
   removeMilestoneDoc,
   setMilestoneDate,
   setMilestoneNote,
@@ -739,12 +743,21 @@ const INLINE_GHOST =
 const DASHED_BUTTON =
   "flex items-center gap-1.5 rounded-lg border border-dashed border-lineStrong px-2.5 py-1.5 text-[12.5px] font-medium text-ink-2 transition hover:border-gold/40 hover:text-gold-bright";
 
+const INLINE_LABEL =
+  "block text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-3";
+
 /**
  * One more milestone on an existing track.
  *
  * The contract's nine are fixed, but they are not the whole of what a PM has
  * to track — a build can acquire a step the contract never named, and the
  * alternative to this button is a milestone kept in someone's head.
+ *
+ * It asks for everything a contract milestone already carries: the status, the
+ * two dates the delivery tracking is calculated from, the work inside it, and
+ * the draw it releases. A milestone created with only a name is a milestone
+ * someone has to come back and finish, and the half-filled one is what gets
+ * shown to a client.
  */
 export function AddMilestone({
   projectId,
@@ -756,8 +769,28 @@ export function AddMilestone({
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [status, setStatus] = useState<MilestoneStatus>("UPCOMING");
+  const [estDate, setEstDate] = useState("");
+  const [date, setDate] = useState("");
+  const [tasks, setTasks] = useState("");
+  const [amount, setAmount] = useState("");
+  const [percent, setPercent] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+
+  function reset() {
+    setName("");
+    setDescription("");
+    setStatus("UPCOMING");
+    setEstDate("");
+    setDate("");
+    setTasks("");
+    setAmount("");
+    setPercent("");
+    setDueDate("");
+    setOpen(false);
+  }
 
   if (!open) {
     return (
@@ -766,6 +799,8 @@ export function AddMilestone({
       </button>
     );
   }
+
+  const money = Number(amount.replace(/[^0-9.]/g, ""));
 
   return (
     <form
@@ -778,28 +813,131 @@ export function AddMilestone({
             trackId,
             name: name.trim(),
             description: description.trim() || undefined,
+            status,
+            estDate: estDate || undefined,
+            date: date || undefined,
+            tasks: tasks
+              .split("\n")
+              .map((line) => line.trim())
+              .filter(Boolean),
+            draw:
+              money > 0
+                ? {
+                    amount: money,
+                    percent: Number(percent) || 0,
+                    dueDate: dueDate || undefined,
+                  }
+                : undefined,
           });
-          setName("");
-          setDescription("");
-          setOpen(false);
+          reset();
           router.refresh();
         });
       }}
-      className="space-y-2 rounded-xl border border-line bg-surface p-3"
+      className="space-y-3 rounded-xl border border-line bg-surface p-3.5"
     >
-      <input
-        autoFocus
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        placeholder="Milestone name"
-        className={INLINE_INPUT}
-      />
-      <input
-        value={description}
-        onChange={(event) => setDescription(event.target.value)}
-        placeholder="What it covers (optional)"
-        className={INLINE_INPUT}
-      />
+      <div>
+        <label className={INLINE_LABEL}>Milestone name</label>
+        <input
+          autoFocus
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="What closes this stage"
+          className={`mt-1 ${INLINE_INPUT}`}
+        />
+      </div>
+
+      <div>
+        <label className={INLINE_LABEL}>What it covers</label>
+        <input
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          placeholder="One line the client reads"
+          className={`mt-1 ${INLINE_INPUT}`}
+        />
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-3">
+        <div>
+          <label className={INLINE_LABEL}>Status</label>
+          <select
+            value={status}
+            onChange={(event) =>
+              setStatus(event.target.value as MilestoneStatus)
+            }
+            className={`mt-1 cursor-pointer ${INLINE_INPUT}`}
+          >
+            {MILESTONE_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {LABELS[option]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className={INLINE_LABEL}>Expected</label>
+          <input
+            type="date"
+            value={estDate}
+            onChange={(event) => setEstDate(event.target.value)}
+            className={`mt-1 ${INLINE_INPUT}`}
+          />
+        </div>
+        <div>
+          <label className={INLINE_LABEL}>
+            {status === "IN_PROGRESS" ? "Started" : "Actual"}
+          </label>
+          <input
+            type="date"
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+            className={`mt-1 ${INLINE_INPUT}`}
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className={INLINE_LABEL}>Work inside it — one per line</label>
+        <textarea
+          value={tasks}
+          onChange={(event) => setTasks(event.target.value)}
+          rows={3}
+          placeholder={"Title report ordered\nHOA documents filed"}
+          className={`mt-1 resize-y ${INLINE_INPUT}`}
+        />
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-3">
+        <div>
+          <label className={INLINE_LABEL}>Draw amount</label>
+          <input
+            inputMode="decimal"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            placeholder="None"
+            className={`mt-1 ${INLINE_INPUT}`}
+          />
+        </div>
+        <div>
+          <label className={INLINE_LABEL}>Percent</label>
+          <input
+            inputMode="decimal"
+            value={percent}
+            onChange={(event) => setPercent(event.target.value)}
+            placeholder="Fixed fee"
+            className={`mt-1 ${INLINE_INPUT}`}
+          />
+        </div>
+        <div>
+          <label className={INLINE_LABEL}>Due date</label>
+          <input
+            type="date"
+            value={dueDate}
+            onChange={(event) => setDueDate(event.target.value)}
+            className={`mt-1 ${INLINE_INPUT}`}
+          />
+        </div>
+      </div>
+
       <div className="flex gap-2">
         <button
           type="submit"
@@ -808,12 +946,218 @@ export function AddMilestone({
         >
           {pending ? "Adding…" : "Add milestone"}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className={INLINE_GHOST}>
+        <button type="button" onClick={reset} className={INLINE_GHOST}>
           Cancel
         </button>
       </div>
       <p className="text-[11.5px] text-ink-3">
-        It goes on the end of this list as Upcoming, with no draw against it.
+        Everything here can be changed on the card afterwards. Leave the draw
+        blank for a stage that releases no money.
+      </p>
+    </form>
+  );
+}
+
+/**
+ * The work inside a milestone.
+ *
+ * The contract's lines arrive with the project and stay — they are quoted to
+ * the client word for word, so they are not ours to delete. Anything typed
+ * here is marked as added and can be taken back out.
+ */
+export function MilestoneTaskEditor({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="rounded-lg border border-dashed border-lineStrong px-2 py-1 text-[11.5px] font-medium text-ink-3 transition hover:border-gold/40 hover:text-gold-bright"
+      >
+        + Work item
+      </button>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!name.trim()) return;
+        startTransition(async () => {
+          await addMilestoneTask({ milestoneId: id, name: name.trim() });
+          setName("");
+          setOpen(false);
+          router.refresh();
+        });
+      }}
+      className="flex w-full items-center gap-1.5"
+    >
+      <input
+        autoFocus
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        placeholder="What has to happen"
+        className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[12.5px] outline-none focus:border-gold/40"
+      />
+      <button
+        type="submit"
+        disabled={pending || !name.trim()}
+        className="rounded-lg bg-gold px-2.5 py-1.5 text-[11.5px] font-medium text-onGold disabled:opacity-50"
+      >
+        Add
+      </button>
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        className="rounded-lg px-2 py-1.5 text-[11.5px] text-ink-3 hover:text-ink"
+      >
+        Cancel
+      </button>
+    </form>
+  );
+}
+
+/** Takes an added work item back out. */
+export function RemoveMilestoneTask({ id, task }: { id: string; task: string }) {
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  return (
+    <button
+      title="Remove this work item"
+      disabled={pending}
+      onClick={() =>
+        startTransition(async () => {
+          await removeMilestoneTask({ milestoneId: id, name: task });
+          router.refresh();
+        })
+      }
+      className="rounded px-1 text-ink-3 transition hover:text-red-600 disabled:opacity-50"
+    >
+      ×
+    </button>
+  );
+}
+
+/**
+ * The draw a milestone releases, where the contract did not set one.
+ *
+ * The contract's own nine take their amounts from the signed schedule and are
+ * not editable here. A milestone a PM added has no amount until someone says
+ * what it is, and a stage that bills without a figure on the page is a stage
+ * that gets invoiced from memory.
+ */
+export function MilestoneDrawEditor({
+  id,
+  existing,
+}: {
+  id: string;
+  existing?: { amount: number; percent: number; dueDate?: string };
+}) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState(existing ? String(existing.amount) : "");
+  const [percent, setPercent] = useState(
+    existing?.percent ? String(existing.percent) : "",
+  );
+  const [dueDate, setDueDate] = useState(existing?.dueDate ?? "");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className={DASHED_BUTTON}
+      >
+        <Icon.pay className="h-3.5 w-3.5" />
+        {existing ? "Edit draw" : "Add a draw"}
+      </button>
+    );
+  }
+
+  const money = Number(amount.replace(/[^0-9.]/g, ""));
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!(money > 0)) return;
+        startTransition(async () => {
+          await setMilestoneDraw({
+            milestoneId: id,
+            amount: money,
+            percent: Number(percent) || 0,
+            dueDate: dueDate || undefined,
+          });
+          setOpen(false);
+          router.refresh();
+        });
+      }}
+      className="space-y-2 rounded-xl border border-line bg-surface p-3"
+    >
+      <div className="grid gap-2 sm:grid-cols-3">
+        <div>
+          <label className={INLINE_LABEL}>Amount</label>
+          <input
+            autoFocus
+            inputMode="decimal"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            className={`mt-1 ${INLINE_INPUT}`}
+          />
+        </div>
+        <div>
+          <label className={INLINE_LABEL}>Percent</label>
+          <input
+            inputMode="decimal"
+            value={percent}
+            onChange={(event) => setPercent(event.target.value)}
+            placeholder="Fixed fee"
+            className={`mt-1 ${INLINE_INPUT}`}
+          />
+        </div>
+        <div>
+          <label className={INLINE_LABEL}>Due date</label>
+          <input
+            type="date"
+            value={dueDate}
+            onChange={(event) => setDueDate(event.target.value)}
+            className={`mt-1 ${INLINE_INPUT}`}
+          />
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={pending || !(money > 0)}
+          className={INLINE_PRIMARY}
+        >
+          {pending ? "Saving…" : existing ? "Save draw" : "Add draw"}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className={INLINE_GHOST}>
+          Cancel
+        </button>
+        {existing && (
+          <button
+            type="button"
+            onClick={() =>
+              startTransition(async () => {
+                await removeMilestoneDraw({ milestoneId: id });
+                setOpen(false);
+                router.refresh();
+              })
+            }
+            className="rounded-lg border border-red-500/30 px-3 py-2 text-[12.5px] font-medium text-red-600 transition hover:bg-red-500/10"
+          >
+            Remove draw
+          </button>
+        )}
+      </div>
+      <p className="text-[11.5px] text-ink-3">
+        This amount is added to what the client is billed through this section.
       </p>
     </form>
   );

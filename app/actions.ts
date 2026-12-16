@@ -192,12 +192,63 @@ export async function addMilestone(input: {
   trackId: string;
   name: string;
   description?: string;
+  status?: MilestoneStatus;
+  estDate?: string;
+  date?: string;
+  tasks?: string[];
+  draw?: { amount: number; percent?: number; dueDate?: string };
 }) {
   requireStaff();
   const milestone = store.addMilestone(input);
+  // A milestone that releases money says so from the moment it exists, the
+  // same as the contract's own nine do.
+  if (input.draw && input.draw.amount > 0) {
+    store.setMilestoneDraw({ milestoneId: milestone.id, ...input.draw });
+  }
   revalidatePath("/admin", "layout");
   revalidatePath("/", "layout");
   return { id: milestone.id, order: milestone.order };
+}
+
+export async function addMilestoneTask(input: {
+  milestoneId: string;
+  name: string;
+  description?: string;
+}) {
+  requireStaff();
+  store.addMilestoneTask(input);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
+export async function removeMilestoneTask(input: {
+  milestoneId: string;
+  name: string;
+}) {
+  requireStaff();
+  store.removeMilestoneTask(input.milestoneId, input.name);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
+export async function setMilestoneDraw(input: {
+  milestoneId: string;
+  amount: number;
+  percent?: number;
+  dueDate?: string;
+  label?: string;
+}) {
+  requireStaff();
+  store.setMilestoneDraw(input);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
+export async function removeMilestoneDraw(input: { milestoneId: string }) {
+  requireStaff();
+  store.removeMilestoneDraw(input.milestoneId);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
 }
 
 export async function removeMilestone(input: { milestoneId: string }) {

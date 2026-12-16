@@ -261,9 +261,19 @@ export const getMilestoneByOrder = (projectId: string, order: number) =>
  * construction rather than by a stored link.
  */
 export function getMilestoneDraw(projectId: string, order: number) {
+  const milestone = getMilestoneByOrder(projectId, order);
+  if (milestone) {
+    const linked = db.payments.find((p) => p.milestoneId === milestone.id);
+    if (linked) return linked;
+  }
+  // The contract's own nine carry no link: order is the draw number.
+  const contract = getContractTrack(projectId);
+  if (milestone && contract && milestone.trackId !== contract.id) return undefined;
   const main = getSchedules(projectId).find((s) => s.kind === "MAIN");
   if (!main) return undefined;
-  return getPayments(projectId, main.id).find((p) => p.draw === order);
+  return getPayments(projectId, main.id).find(
+    (p) => p.draw === order && !p.milestoneId,
+  );
 }
 
 export function getProgress(projectId: string): number {
@@ -517,6 +527,10 @@ export function renameMilestoneTrack(id: string, name: string) {
 export function removeMilestoneTrack(id: string) {
   const track = db.milestoneTracks.find((t) => t.id === id);
   if (!track || track.kind === "CONTRACT") return;
+  for (const milestone of db.milestones.filter((m) => m.trackId === id)) {
+    removeMilestoneDraw(milestone.id);
+  }
+  db.schedules = db.schedules.filter((s) => s.trackId !== id);
   db.milestones = db.milestones.filter((m) => m.trackId !== id);
   db.milestoneTracks = db.milestoneTracks.filter((t) => t.id !== id);
 }
@@ -533,6 +547,10 @@ export function addMilestone(input: {
   trackId: string;
   name: string;
   description?: string;
+  status?: MilestoneStatus;
+  estDate?: string;
+  date?: string;
+  tasks?: string[];
 }): Milestone {
   const highest = getAllMilestones(input.projectId).reduce(
     (max, m) => Math.max(max, m.order),
@@ -545,11 +563,138 @@ export function addMilestone(input: {
     order: highest + 1,
     name: input.name.trim(),
     description: input.description?.trim() || "",
-    status: "UPCOMING",
-    tasks: [],
+    status: input.status ?? "UPCOMING",
+    estDate: input.estDate || undefined,
+    date: input.date || undefined,
+    tasks: (input.tasks ?? [])
+      .map((name) => name.trim())
+      .filter(Boolean)
+      .map((name) => ({ name, description: "", done: false, added: true })),
   };
   db.milestones.push(milestone);
   return milestone;
+}
+
+/* ------------------------------------------------- work inside a milestone */
+
+export function addMilestoneTask(input: {
+  milestoneId: string;
+  name: string;
+  description?: string;
+}) {
+  const milestone = db.milestones.find((m) => m.id === input.milestoneId);
+  const name = input.name.trim();
+  if (!milestone || !name) return;
+  if (milestone.tasks.some((t) => t.name === name)) return;
+  milestone.tasks.push({
+    name,
+    description: input.description?.trim() || "",
+    done: false,
+    added: true,
+  });
+}
+
+/** Only a task someone typed. A contract line is not ours to delete. */
+export function removeMilestoneTask(milestoneId: string, name: string) {
+  const milestone = db.milestones.find((m) => m.id === milestoneId);
+  if (!milestone) return;
+  milestone.tasks = milestone.tasks.filter((t) => !(t.name === name && t.added));
+}
+
+/* ----------------------------------------------- draws attached by hand */
+
+/**
+ * The schedule an added draw belongs to.
+ *
+ * A milestone on the contract's own track bills through the contract's
+ * schedule. A milestone on a separate scope bills through a schedule of its
+ * own, created the first time that scope has money against it — an AB 1033
+ * draw is neither a contract draw nor a change to the contract, and filing it
+ * as either would misreport both.
+ */
+function scheduleForTrack(projectId: string, trackId: string): Scoped<Schedule> {
+  const track = db.milestoneTracks.find((t) => t.id === trackId);
+  if (track?.kind === "CONTRACT") {
+    const main = db.schedules.find(
+      (sch) => sch.projectId === projectId && sch.kind === "MAIN",
+    );
+    if (main) return main;
+  }
+
+  const existing = db.schedules.find(
+    (sch) => sch.projectId === projectId && sch.trackId === trackId,
+  );
+  if (existing) return existing;
+
+  const schedule: Scoped<Schedule> = {
+    id: `sch-${Date.now()}-${db.schedules.length + 1}`,
+    projectId,
+    kind: "ADDITIONAL",
+    name: track?.name ?? "Additional scope",
+    total: 0,
+    trackId,
+  };
+  db.schedules.push(schedule);
+  return schedule;
+}
+
+/**
+ * Creates or updates the draw a milestone releases.
+ *
+ * The schedule total moves with it. A schedule's total is what the client
+ * will be invoiced through it, so a draw that exists and a total that does
+ * not know about it would make Billing disagree with itself.
+ */
+export function setMilestoneDraw(input: {
+  milestoneId: string;
+  amount: number;
+  percent?: number;
+  dueDate?: string;
+  status?: PaymentStatus;
+  label?: string;
+}) {
+  const milestone = db.milestones.find((m) => m.id === input.milestoneId);
+  if (!milestone) return;
+
+  const existing = db.payments.find((p) => p.milestoneId === milestone.id);
+  if (existing) {
+    const schedule = db.schedules.find((s) => s.id === existing.scheduleId);
+    if (schedule) schedule.total += input.amount - existing.amount;
+    existing.amount = input.amount;
+    existing.percent = input.percent ?? 0;
+    existing.dueDate = input.dueDate || undefined;
+    if (input.status) existing.status = input.status;
+    if (input.label) existing.milestone = input.label;
+    return;
+  }
+
+  const schedule = scheduleForTrack(milestone.projectId, milestone.trackId);
+  const highest = db.payments
+    .filter((p) => p.scheduleId === schedule.id)
+    .reduce((max, p) => Math.max(max, p.draw), 0);
+
+  db.payments.push({
+    id: `pay-${Date.now()}-${highest + 1}`,
+    projectId: milestone.projectId,
+    scheduleId: schedule.id,
+    milestoneId: milestone.id,
+    draw: highest + 1,
+    milestone: input.label || milestone.name,
+    amount: input.amount,
+    percent: input.percent ?? 0,
+    dueDate: input.dueDate || undefined,
+    status: input.status ?? "UPCOMING",
+  });
+  schedule.total += input.amount;
+}
+
+/** Only a draw attached by hand. The contract's nine are the contract. */
+export function removeMilestoneDraw(milestoneId: string) {
+  const payment = db.payments.find((p) => p.milestoneId === milestoneId);
+  if (!payment) return;
+  const schedule = db.schedules.find((s) => s.id === payment.scheduleId);
+  if (schedule) schedule.total -= payment.amount;
+  db.payments = db.payments.filter((p) => p.id !== payment.id);
 }
 
 /**
@@ -570,6 +715,7 @@ export function removeMilestone(id: string): boolean {
   const milestone = db.milestones.find((m) => m.id === id);
   if (!milestone) return false;
   if (!isAddedMilestone(milestone)) return false;
+  removeMilestoneDraw(id);
   db.milestones = db.milestones.filter((m) => m.id !== id);
   // Anything filed against it would otherwise point at nothing.
   db.docs = db.docs.map((d) =>

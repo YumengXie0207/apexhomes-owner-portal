@@ -11,7 +11,10 @@ import {
   RemoveAttachment,
   RemoveMilestone,
   RemoveMilestoneTrack,
+  MilestoneDrawEditor,
   MilestoneTask,
+  MilestoneTaskEditor,
+  RemoveMilestoneTask,
   PaymentControl,
   PaymentDueDate,
 } from "@/components/admin-controls";
@@ -21,6 +24,7 @@ import { PortalAccessCard } from "@/components/portal-access-card";
 import { TicketQueue } from "@/components/ticket-queue";
 import { Icon } from "@/components/icons";
 import { getSessionUser } from "@/lib/auth";
+import { emailForMilestone } from "@/lib/milestone-emails";
 import { formatDate, money } from "@/lib/format";
 import {
   getBilling,
@@ -184,9 +188,11 @@ export default function AdminProjectPage({
             ) : (
             <CollapsibleGroup>
               {rows.map((milestone, index) => {
-                const draw = isContract
-                  ? getMilestoneDraw(project.id, milestone.order)
-                  : undefined;
+                // Not guarded by track: a milestone on an added scope has a
+                // draw only when someone attached one, and getMilestoneDraw
+                // already knows the contract's order-is-the-draw-number rule
+                // applies to the contract alone.
+                const draw = getMilestoneDraw(project.id, milestone.order);
                 const files = getMilestoneDocs(project.id, milestone.order);
                 const photos = files.filter(isPhoto);
                 const papers = files.filter((d) => !isPhoto(d));
@@ -256,24 +262,36 @@ export default function AdminProjectPage({
                       )}
                     </div>
 
-                    <div className="mt-2.5 flex flex-wrap gap-2">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
                       {milestone.tasks.map((task) => (
-                        <MilestoneTask
+                        <span
                           key={task.name}
-                          id={milestone.id}
-                          task={task.name}
-                          done={task.done}
-                        />
+                          className="inline-flex items-center"
+                        >
+                          <MilestoneTask
+                            id={milestone.id}
+                            task={task.name}
+                            done={task.done}
+                          />
+                          {/* Only a line someone typed can be taken back out. */}
+                          {task.added && (
+                            <RemoveMilestoneTask
+                              id={milestone.id}
+                              task={task.name}
+                            />
+                          )}
+                        </span>
                       ))}
+                      <MilestoneTaskEditor id={milestone.id} />
                     </div>
 
                     <div className="mt-2.5">
                       <MilestoneNote id={milestone.id} note={milestone.note} />
                     </div>
 
-                    {draw && (
-                      <div className="mt-3">
-                        <Sub>Draw {draw.draw}</Sub>
+                    <div className="mt-3">
+                      <Sub>{draw ? `Draw ${draw.draw}` : "Draw"}</Sub>
+                      {draw ? (
                         <div className="mt-1.5 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
                           <div className="min-w-0 flex-1 text-[13px]">
                             <span className="font-medium text-ink">
@@ -289,8 +307,33 @@ export default function AdminProjectPage({
                           <PaymentDueDate id={draw.id} dueDate={draw.dueDate} />
                           <PaymentControl id={draw.id} status={draw.status} />
                         </div>
-                      </div>
-                    )}
+                      ) : (
+                        <p className="mt-1.5 text-[12px] text-ink-3">
+                          This stage releases no money.
+                        </p>
+                      )}
+                      {/*
+                        The contract's own draws are the signed schedule and
+                        are not edited here. Anything added by hand has no
+                        amount until someone states it.
+                      */}
+                      {isAddedMilestone(milestone) && (
+                        <div className="mt-1.5">
+                          <MilestoneDrawEditor
+                            id={milestone.id}
+                            existing={
+                              draw
+                                ? {
+                                    amount: draw.amount,
+                                    percent: draw.percent,
+                                    dueDate: draw.dueDate,
+                                  }
+                                : undefined
+                            }
+                          />
+                        </div>
+                      )}
+                    </div>
 
                     <div className="mt-3">
                       <Sub>Files &amp; photos</Sub>
@@ -348,19 +391,33 @@ export default function AdminProjectPage({
 
                     <div className="mt-3">
                       <Sub>Client email</Sub>
-                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
-                        <span className="text-[12.5px] text-ink-2">
-                          {milestone.emailSentAt
-                            ? `Sent ${formatDate(milestone.emailSentAt.slice(0, 10))} by ${milestone.emailSentBy}`
-                            : "Not sent"}
-                        </span>
-                        <Link
-                          href={`/admin/projects/${project.id}/milestone/${milestone.order}/email`}
-                          className="rounded-md border border-gold/30 bg-gold/[0.08] px-3 py-1.5 text-[12.5px] font-medium text-gold-deep transition hover:border-gold/50"
-                        >
-                          {milestone.emailSentAt ? "Review email" : "Prepare email"}
-                        </Link>
-                      </div>
+                      {/*
+                        The nine Milestone Achieved templates are written for
+                        the contract's nine moments. A milestone added by hand
+                        has none, and offering a button that leads nowhere is
+                        worse than saying so.
+                      */}
+                      {emailForMilestone(milestone.order) ? (
+                        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+                          <span className="text-[12.5px] text-ink-2">
+                            {milestone.emailSentAt
+                              ? `Sent ${formatDate(milestone.emailSentAt.slice(0, 10))} by ${milestone.emailSentBy}`
+                              : "Not sent"}
+                          </span>
+                          <Link
+                            href={`/admin/projects/${project.id}/milestone/${milestone.order}/email`}
+                            className="rounded-md border border-gold/30 bg-gold/[0.08] px-3 py-1.5 text-[12.5px] font-medium text-gold-deep transition hover:border-gold/50"
+                          >
+                            {milestone.emailSentAt ? "Review email" : "Prepare email"}
+                          </Link>
+                        </div>
+                      ) : (
+                        <p className="mt-1.5 rounded-lg border border-dashed border-lineStrong px-3 py-2 text-[12px] text-ink-3">
+                          No template — the nine Milestone Achieved emails are
+                          written for the contract&rsquo;s own milestones. Write
+                          to the client from your own mailbox.
+                        </p>
+                      )}
                     </div>
                   </Collapsible>
                 );

@@ -36,6 +36,15 @@ waiting on Operations.
 
 ---
 
+> **A second round of changes shipped on 16 December**, after Operations read
+> this document: milestone sections for a second scope on the same property, a
+> fuller add-milestone form, inspection photos by paste, a demonstration Arc
+> panel, and a ticket queue that can be filtered by project and priority. They
+> are specified in [operations-round-prd.md](operations-round-prd.md). Nothing
+> below is contradicted by them.
+
+---
+
 ## Part 1 — What the client sees
 
 ### 1.1 Milestones follow the contract

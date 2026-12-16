@@ -208,6 +208,20 @@ export async function removeMilestone(input: { milestoneId: string }) {
   return { removed };
 }
 
+/**
+ * The Arc sync, as far as it goes today.
+ *
+ * There is no Arc connection: this records that the button was pressed so the
+ * panel can show a last-run time. It deliberately does not write any project
+ * data — a demo that quietly invented milestones or payments would be worse
+ * than no demo at all.
+ */
+export async function runArcSync(input: { projectId: string }) {
+  const me = requireStaff();
+  store.recordArcSync(input.projectId, me.name);
+  revalidatePath("/admin", "layout");
+}
+
 export async function sendMilestoneEmail(input: { milestoneId: string }) {
   const me = requireStaff();
   // The prototype sends nothing. It records that the email went out, the same

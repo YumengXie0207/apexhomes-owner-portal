@@ -52,6 +52,12 @@ type Store = {
   invites: PortalInvite[];
   setupTokens: PortalSetupToken[];
   /**
+   * Demo runs of the Arc sync. Nothing is sent or fetched — see
+   * components/arc-sync-card.tsx. Kept as its own list rather than a field on
+   * Project so that deleting the whole feature later touches nothing else.
+   */
+  arcSyncs: { projectId: string; at: string; by: string }[];
+  /**
    * Floorplans, referrals and owner details hang off the customer rather than
    * the project, and the demo has one customer, so they stay unscoped. Worth
    * revisiting the day a client has two builds.
@@ -130,6 +136,7 @@ function createStore(): Store {
     ticketUpdates: seed.ticketUpdates,
     invites: [],
     setupTokens: [],
+    arcSyncs: [],
     floorplans: seed.floorplans,
     referrals: seed.referrals,
     ownerInfo: seed.ownerInfo,
@@ -569,6 +576,27 @@ export function removeMilestone(id: string): boolean {
     d.milestoneOrder === milestone.order ? { ...d, milestoneOrder: undefined } : d,
   );
   return true;
+}
+
+/** The last demo run of the Arc sync, if there has been one. */
+export const getArcSync = (projectId: string) =>
+  db.arcSyncs.find((row) => row.projectId === projectId);
+
+/**
+ * Records that someone pressed the button. No connection exists, so this is
+ * the whole of what it does: the panel needs somewhere to read "last run"
+ * from, and inventing a fetched payload would be the one thing a
+ * demonstration of an integration must not do.
+ */
+export function recordArcSync(projectId: string, by: string) {
+  const at = new Date().toISOString();
+  const existing = db.arcSyncs.find((row) => row.projectId === projectId);
+  if (existing) {
+    existing.at = at;
+    existing.by = by;
+  } else {
+    db.arcSyncs.push({ projectId, at, by });
+  }
 }
 
 export function recordMilestoneEmail(id: string, by: string) {

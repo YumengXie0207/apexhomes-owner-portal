@@ -16,6 +16,7 @@ import {
   PaymentDueDate,
 } from "@/components/admin-controls";
 import { Collapsible, CollapsibleGroup } from "@/components/collapsible";
+import { ArcSyncCard } from "@/components/arc-sync-card";
 import { PortalAccessCard } from "@/components/portal-access-card";
 import { TicketQueue } from "@/components/ticket-queue";
 import { Icon } from "@/components/icons";
@@ -31,11 +32,14 @@ import {
   getPayments,
   getProgress,
   getProjectById,
+  getAllMilestones,
+  getArcSync,
   getScheduleTotals,
   getTrackMilestones,
   isAddedMilestone,
   isPhoto,
   getSchedules,
+  getTickets,
   getUserById,
 } from "@/lib/store";
 import type { DeliveryStatus } from "@/lib/store";
@@ -84,6 +88,7 @@ export default function AdminProjectPage({
   const user = getSessionUser()!;
   const customer = getUserById(project.customerId)!;
   const tracks = getMilestoneTracks(project.id);
+  const allMilestones = getAllMilestones(project.id);
   const billing = getBilling(project.id);
   const progress = getProgress(project.id);
 
@@ -467,6 +472,16 @@ export default function AdminProjectPage({
 
         <div className="flex flex-col gap-5">
           <TicketQueue projectId={project.id} customerName={customer.name} />
+          <ArcSyncCard
+            projectId={project.id}
+            lastRun={getArcSync(project.id)}
+            counts={{
+              milestones: allMilestones.length,
+              draws: getPayments(project.id).length,
+              documents: getDocs(project.id).length,
+              tickets: getTickets(project.id).length,
+            }}
+          />
         </div>
       </div>
     </div>
